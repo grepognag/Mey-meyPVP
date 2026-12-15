@@ -1,4 +1,4 @@
--- МЕЙ МАЙ ПВП 17.0 | PHONE / PC QUICK SPAWN + ANIMATED UI
+-- МЕЙ МАЙ ПВП 17.1 | PHONE / PC QUICK SPAWN + ANIMATED UI
 -- Lean edition: no sunsets, no shaders, no trigger bot.
 -- Keep: FOV / Quick Spawn / SPAWN LOCK / chosen-player X-Ray Highlight
 -- Third-person distance 14-190 / local Korblox right leg / Hide Rotate.
@@ -1491,7 +1491,7 @@ local function placeKorbloxVisual(record)
             local original = record.character:FindFirstChild(limb.name)
             if original and original:IsA("BasePart") and limb.visual.Parent then
                 local attachment = original:FindFirstChild(limb.attachmentName)
-                limb.visual.CFrame = attachment and (original.CFrame * attachment.CFrame * limb.sourceAttachment:Inverse()) or original.CFrame
+                limb.visual.CFrame = attachment and limb.sourceAttachment and (original.CFrame * attachment.CFrame * limb.sourceAttachment:Inverse()) or original.CFrame
                 limb.visual.LocalTransparencyModifier = 0
             end
         end
@@ -1501,7 +1501,7 @@ local function placeKorbloxVisual(record)
         local thigh = getRightThigh(record.character)
         local display = record.fallback
         if not thigh or not display or not display.Parent then return false end
-        display.CFrame = thigh.CFrame * CFrame.new(0, thigh.Size.Y * 0.28, 0)
+        display.CFrame = thigh.CFrame * CFrame.new(0, thigh.Size.Y * 0.10, 0)
         display.LocalTransparencyModifier = 0
     end
     return true
@@ -1530,7 +1530,7 @@ local function installFallbackKorblox(record)
 
     local mesh = Instance.new("SpecialMesh")
     -- Guaranteed visible even when the game blocks custom mesh downloads.
-    mesh.MeshType = Enum.MeshType.Brick
+    mesh.MeshType = Enum.MeshType.Wedge
     mesh.Scale = Vector3.new(0.32, 0.91, 0.32)
     mesh.Parent = display
     display.Parent = record.folder
@@ -1557,12 +1557,11 @@ local function createKorbloxVisual(character)
         build = build,
     }
     korbloxVisuals[character] = record
-    record.kind = "loading"
+    installFallbackKorblox(record)
 
     local humanoid = character:FindFirstChildOfClass("Humanoid")
     if not humanoid or humanoid.RigType ~= Enum.HumanoidRigType.R15 then
-        record.kind = "unavailable"
-        status.Text = "Korblox requires R15; original leg retained"
+        status.Text = "Korblox style fallback (R6)"
         return
     end
 
@@ -1585,8 +1584,7 @@ local function createKorbloxVisual(character)
         if not success or not rig then
             if korbloxEnabled and korbloxVisuals[character] == record
                 and gui.Parent then
-                record.kind = "unavailable"
-                status.Text = "Official Korblox unavailable; original leg retained"
+                status.Text = "Official mesh unavailable; fallback active"
             end
             return
         end
@@ -1619,15 +1617,14 @@ local function createKorbloxVisual(character)
                         child:Destroy()
                     end
                 end
-                table.insert(clones, {name = name, visual = part, attachmentName = attachmentName, sourceAttachment = sourceAttachment and sourceAttachment.CFrame or CFrame.identity})
+                table.insert(clones, {name = name, visual = part, attachmentName = attachmentName, sourceAttachment = sourceAttachment and sourceAttachment.CFrame or nil})
             end
         end
         rig:Destroy()
         if #clones ~= 3 then
             for _, entry in ipairs(clones) do entry.visual:Destroy() end
             if gui.Parent and korbloxVisuals[character] == record then
-                record.kind = "unavailable"
-                status.Text = "Korblox mesh unavailable; original leg retained"
+                status.Text = "Korblox mesh incomplete; fallback active"
             end
             return
         end
@@ -1659,14 +1656,14 @@ local function applyKorbloxVisibility()
         createKorbloxVisual(character)
         record = korbloxVisuals[character]
     end
-    if not record or record.kind ~= "official" then return end
-    placeKorbloxVisual(record)
+    if not record or (record.kind ~= "official" and record.kind ~= "fallback") then return end
+    if not placeKorbloxVisual(record) then return end
     -- Keep native parts and animation joints intact; hide them on this device.
     for name in pairs(rightLegNames) do
         local part = character:FindFirstChild(name)
         if part and part:IsA("BasePart") then
             if korbloxSaved[part] == nil then
-                korbloxSaved[part] = part.LocalTransparencyModifier
+                korbloxSaved[part] = thirdVisuals[part] or part.LocalTransparencyModifier
             end
             part.LocalTransparencyModifier = 1
         end
@@ -1682,7 +1679,7 @@ local function setKorbloxEnabled(enabled)
         or Color3.fromRGB(60, 60, 75)
     if enabled then
         applyKorbloxVisibility()
-        status.Text = "Korblox loading; original leg retained"
+        status.Text = "Korblox ON; loading official mesh if supported"
     else
         nextKorbloxBuild = nextKorbloxBuild + 1
         for char, record in pairs(korbloxVisuals) do
@@ -1692,7 +1689,12 @@ local function setKorbloxEnabled(enabled)
         for part, previous in pairs(korbloxSaved) do
             if part.Parent then
                 pcall(function()
-                    part.LocalTransparencyModifier = thirdPersonEnabled and 0 or previous
+                    if thirdPersonEnabled then
+                        thirdVisuals[part] = previous
+                        part.LocalTransparencyModifier = 0
+                    else
+                        part.LocalTransparencyModifier = previous
+                    end
                 end)
             end
             korbloxSaved[part] = nil

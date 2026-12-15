@@ -1490,8 +1490,8 @@ local function placeKorbloxVisual(record)
         for _, limb in ipairs(record.parts) do
             local original = record.character:FindFirstChild(limb.name)
             if original and original:IsA("BasePart") and limb.visual.Parent then
-                limb.visual.Size = original.Size
-                limb.visual.CFrame = original.CFrame
+                local attachment = original:FindFirstChild(limb.attachmentName)
+                limb.visual.CFrame = attachment and (original.CFrame * attachment.CFrame * limb.sourceAttachment:Inverse()) or original.CFrame
                 limb.visual.LocalTransparencyModifier = 0
             end
         end
@@ -1557,11 +1557,12 @@ local function createKorbloxVisual(character)
         build = build,
     }
     korbloxVisuals[character] = record
-    installFallbackKorblox(record)
+    record.kind = "loading"
 
     local humanoid = character:FindFirstChildOfClass("Humanoid")
     if not humanoid or humanoid.RigType ~= Enum.HumanoidRigType.R15 then
-        status.Text = "Korblox style ON (R6: local animated approximation)"
+        record.kind = "unavailable"
+        status.Text = "Korblox requires R15; original leg retained"
         return
     end
 
@@ -1572,15 +1573,20 @@ local function createKorbloxVisual(character)
         local desc = Instance.new("HumanoidDescription")
         desc.RightLeg = officialKorbloxId
         local success, rig = pcall(function()
-            return Players:CreateHumanoidModelFromDescriptionAsync(
-                desc, Enum.HumanoidRigType.R15)
+            return Players:CreateHumanoidModelFromDescriptionAsync(desc, Enum.HumanoidRigType.R15)
         end)
+        if not success or not rig then
+            success, rig = pcall(function()
+                return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+            end)
+        end
         desc:Destroy()
 
         if not success or not rig then
             if korbloxEnabled and korbloxVisuals[character] == record
                 and gui.Parent then
-                status.Text = "Official Korblox unavailable; attached fallback ON"
+                record.kind = "unavailable"
+                status.Text = "Official Korblox unavailable; original leg retained"
             end
             return
         end
@@ -1603,7 +1609,8 @@ local function createKorbloxVisual(character)
                 part.CanQuery = false
                 part.CastShadow = false
                 part.Massless = true
-                part.Size = target.Size
+                local attachmentName = ({RightUpperLeg = "RightHipRigAttachment", RightLowerLeg = "RightKneeRigAttachment", RightFoot = "RightAnkleRigAttachment"})[name]
+                local sourceAttachment = source:FindFirstChild(attachmentName)
                 part.CFrame = target.CFrame
                 part.LocalTransparencyModifier = 0
                 for _, child in ipairs(part:GetDescendants()) do
@@ -1612,13 +1619,15 @@ local function createKorbloxVisual(character)
                         child:Destroy()
                     end
                 end
-                table.insert(clones, {name = name, visual = part})
+                table.insert(clones, {name = name, visual = part, attachmentName = attachmentName, sourceAttachment = sourceAttachment and sourceAttachment.CFrame or CFrame.identity})
             end
         end
         rig:Destroy()
-        if #clones == 0 then
+        if #clones ~= 3 then
+            for _, entry in ipairs(clones) do entry.visual:Destroy() end
             if gui.Parent and korbloxVisuals[character] == record then
-                status.Text = "Korblox mesh unavailable; attached fallback ON"
+                record.kind = "unavailable"
+                status.Text = "Korblox mesh unavailable; original leg retained"
             end
             return
         end
@@ -1650,6 +1659,7 @@ local function applyKorbloxVisibility()
         createKorbloxVisual(character)
         record = korbloxVisuals[character]
     end
+    if not record or record.kind ~= "official" then return end
     placeKorbloxVisual(record)
     -- Keep native parts and animation joints intact; hide them on this device.
     for name in pairs(rightLegNames) do
@@ -1672,7 +1682,7 @@ local function setKorbloxEnabled(enabled)
         or Color3.fromRGB(60, 60, 75)
     if enabled then
         applyKorbloxVisibility()
-        status.Text = "Korblox loading; attached fallback active"
+        status.Text = "Korblox loading; original leg retained"
     else
         nextKorbloxBuild = nextKorbloxBuild + 1
         for char, record in pairs(korbloxVisuals) do

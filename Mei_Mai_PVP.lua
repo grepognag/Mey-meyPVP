@@ -551,7 +551,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -30, 0, 40)
 title.Position = UDim2.fromOffset(15, 8)
 title.BackgroundTransparency = 1
-title.Text = "МЕЙ МАЙ  ·  ПВП 17.0"
+title.Text = "МЕЙ МАЙ  ·  ПВП 17.2"
 title.TextColor3 = Color3.fromRGB(242, 248, 255)
 title.Font = Enum.Font.GothamBold
 title.TextSize = 20
@@ -1496,12 +1496,12 @@ local function placeKorbloxVisual(record)
             end
         end
     else
-        -- R6 or load failure: lightweight pointed-leg approximation fixed
+        -- R6 or load failure: legacy file mesh fixed
         -- to the thigh, never a loose physical object.
         local thigh = getRightThigh(record.character)
         local display = record.fallback
         if not thigh or not display or not display.Parent then return false end
-        display.CFrame = thigh.CFrame * CFrame.new(0, thigh.Size.Y * 0.10, 0)
+        display.CFrame = thigh.CFrame * CFrame.new(0, thigh.Size.Y * 0.30, 0)
         display.LocalTransparencyModifier = 0
     end
     return true
@@ -1529,10 +1529,14 @@ local function installFallbackKorblox(record)
     display.CastShadow = false
 
     local mesh = Instance.new("SpecialMesh")
-    -- Guaranteed visible even when the game blocks custom mesh downloads.
-    mesh.MeshType = Enum.MeshType.Wedge
-    mesh.Scale = Vector3.new(0.32, 0.91, 0.32)
+    mesh.Name = "KorbloxMesh"
+    mesh.MeshType = Enum.MeshType.FileMesh
+    mesh.MeshId = "rbxassetid://9598310133"
+    mesh.TextureId = "rbxassetid://902843398"
+    -- Mesh follows the thigh, with a relatively narrow profile like Korblox.
+    mesh.Scale = Vector3.new(0.82, 0.84, 0.82)
     mesh.Parent = display
+
     display.Parent = record.folder
     record.fallback = display
     placeKorbloxVisual(record)
@@ -1561,7 +1565,7 @@ local function createKorbloxVisual(character)
 
     local humanoid = character:FindFirstChildOfClass("Humanoid")
     if not humanoid or humanoid.RigType ~= Enum.HumanoidRigType.R15 then
-        status.Text = "Korblox style fallback (R6)"
+        status.Text = "Korblox attached mesh (R6)"
         return
     end
 
@@ -1679,7 +1683,7 @@ local function setKorbloxEnabled(enabled)
         or Color3.fromRGB(60, 60, 75)
     if enabled then
         applyKorbloxVisibility()
-        status.Text = "Korblox ON; loading official mesh if supported"
+        status.Text = "Korblox ON; attached mesh / official R15"
     else
         nextKorbloxBuild = nextKorbloxBuild + 1
         for char, record in pairs(korbloxVisuals) do

@@ -8,225 +8,51 @@
 -- On supported clients it uses the photo directly; otherwise a pixel-art
 -- version of the same uploaded picture is rendered with Roblox UI elements.
 
-local EMBEDDED_LEOPARD_PNG = [[
-iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAABgFBMVEXQycPGv7zFurC6ubzCs6e6s66xsrmqsr+6raGyrKm0p5uv
-pqCqq7Kjq7irpaKhpbCqoZmpnZKgn6Wfm5qimI6dl5Ock4qcj4SVmaSTlJyXkIqOkJiVjYiVi4CPjI6IjJaSh36Ohn+JhoqKhH6L
-gXmHgHuHfHOBhpJ/gYl/f4KCfHd7fIOAeXWBeG97eHlyeId+dm59c2t7c212dHZ3cmt5b2h0b2p2bGRza2RwcXhpcH9wa2Zna3dv
-aGVwaF9laHBtZmBsY1xmZGdnYltnX1hjXltjXFZiWVJeY3JZYXBZXWxeXFpVXGtdWFZeV09XWF9RWGdbVU9bUktXUk1QU15UUExU
-TUdPTEtPSURORT9IT15ESldFR1A/RlVHQ0I9Q1JGQDlCPz9COzU6QFE8QEw8Ozs4P1A3P0w3PEs0PkoyPEkzO0kwO0c0OkoxOkcz
-OUgvOUU7NTEzNT42MSwzLScvNkMsNEArLzUuKCMnJSQlIBwgHRocFxMVEA0PCgcIAwHOwLggAAAuKklEQVR42nW7B0MaXRctjBoI
-KEG6UqUrCEgbiggOXSWAgAxgQUCxRg0lEbDkr991Bs2T9/vuPcYSC3udXdZe+8wMZzK4vLx5+v38sSaTyfPzz9tLrOvbX79//366
-PDs6/L6/t729tbW1sb6+tram0WhWVSqVRoOv1ze2dvYPj88vLs6Ojw/393Z2yO9tbW3v7H0/Prm6/fF49/j4RF7uEv/5gf/gv/c3
-11fXD/ePv2CWc3l+fnXzMPhAMHkmAH4/3tzc3N79JN/8/euGvPThwcdrr7MYCAhAAID1GYCri/MTFsD2/wB4ePg5eLo8Ojg5vfx1
-c317e/cDAH78eHh4uLv78eMnCwBgbp4Gf11A1u+fT0+PP3/Ovvf719MlXvyYuOEvhpkn1lgA2zB1dsECONjfIQi2sXb2vx+dXNwO
-BqelfCZpd9tLg8HlNaw+Pv58fHp4+IH1Ey7g3N7c3j79grP/RTDA+vut379/PVydn+H1vx/s7c1cvLGx/rkA4ODo+OyM/QUWIzG/
-s7d/eHh8OejUGg3aqDY7rG5/6egSUXi8+4kosAAegYDz8/GOhfIXwQCBGAx6g+fZt36T9euJRXB8dMhC+HAzYGwgBwDg8PjkhAAg
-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
+local EMBEDDED_WAVE_PNG = [[
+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
 ]]
 
-local LEOPARD_PALETTE = {
-    "CDC7C4", "C5BCB5", "C2B6AC", "B3B5BB", "BEB1A4", "B5AEAA", "AAAFBA", "B6AA9E",
-    "AFA9A6", "AFA49A", "A5A8B2", "A1A4AD", "A1A0A4", "A79D95", "A4998E", "9C999B",
-    "9E9389", "989494", "988E84", "9195A0", "909198", "908D8E", "918880", "878890",
-    "8D857F", "8B8279", "868487", "858082", "887E74", "847D76", "847970", "7D7F89",
-    "7A7C84", "7E7977", "747986", "7D756F", "76767B", "7C736A", "79716A", "767271",
-    "776E67", "756D66", "736D68", "6E7078", "686E7E", "6D6B6D", "6F6964", "666872",
-    "6D655E", "6C635B", "676362", "696059", "66615C", "655E57", "5F6470", "625F5E",
-    "5A606F", "625C5A", "615A54", "575B67", "5E5852", "5A5656", "59524B", "535866",
-    "4F5665", "515156", "554D47", "504D4E", "514A46", "4F4841", "464C57", "434753",
-    "4B4541", "49433C", "44444A", "3D4454", "3A4151", "423E3A", "3A3F4D", "373E4E",
-    "353C4C", "333B49", "333A48", "303A46", "3C3733", "37332D", "313847", "31343F",
-    "2C3642", "2C3441", "2A323C", "312D27", "282A2D", "27221D", "1C1814", "0C0705",
+local WAVE_PALETTE = {
+    "000000", "111111", "222222", "333333", "444444", "555555", "666666", "777777", "888888", "999999", "AAAAAA", "BBBBBB", "CCCCCC", "DDDDDD", "EEEEEE", "FFFFFF"
 }
 
-local LEOPARD_PIXELS = [[
-4E525A5C5C5C56535A56463B2C221714131422464C402C222C3F514E323B4E535250535A
-5353595A5A48434D5A5A524B463F2F2C2C222C3F47403836363F432E2E232D5853565353
-59565A5A3D352E294441403638382F363F3F36383F3B383B383923264955323F58585851
-5956594A3E4D452323352F38171F221F1F2C2C2C462420362E3A183A555D343658585958
-53565A32485D543519251C2A15272B1A1A0B1A242F27160D070E123E5D5B394159525856
-4F535A2D315B5D541902020D1227271A24322424412B211E0500093D5D5B3C4759515252
-4C534E2D26495B310702193432324D14175C2D24573D3B43370D1D495D5B394E56505152
-5053402B26495B3102193023110A0C24173232240C17110A27391808375B5458504F5151
-534E3B40444D55120E3328160C27001A32243D24002B3200052D2705052D2D50564F4F50
-4C40383B32330E011E1D2911112A051D394137270F1B3D1A2D1B2115000C1F4E56504C4F
-40382C2C2112001628545D4D340D0D2534433730391D2E4D5B5B3927110C375352504C4C
-3B38383841160D28425D445E5F3C01163544454229265E5F5F5F5E341B154D5356524E4C
-3B38382C413010164548425D5E5F09012A3E2A260D545F5D5E5D5D271103175256594F4C
-382C22221B1610053E5D5E5E5E5F2A000E151510185E5F5E5E5F5D1A170F0A475959524C
-362C2C2C1A0D121219555F5F5F5E3C0009081118215E5F5F5F5E392D411A034059565650
-40383B360510293A1D1D3030182E490D11111B2E3E54303439161B574A2D062F59515656
-3B362F22021C2E3E30342816052E542A21273742545B21111D2D43323D430F2F58515151
-2C221F13021E3E291D484229293E44423E3D484D55553C303243371420370C1F5652504F
-2C221F13021E553E2A30422628162548484848555B423E3C3E432D27392D0A0B47505251
-1717130B02194923232E1E302E090E5454494D5D5B253A4448484327324A140B384F4F51
-060606060210330D181919291E0801455F545D5F4809233A423C343732412D1740525051
-0A0606060510161818100D0909020110455E5E4D160E161C1E28353C423D2414404C5051
-0B0A06060309122516090204040101091D5D541E1D1612161C1E333C4232140C3B4B4B4C
-0B06060306070E1C120D0409090D1023345D5435332E231D232E3335272013173F464646
-0A0A0A030B0E0E101C19121012233E48455B5545493E2E2A2A2628211517131F40464646
-060606060A090E07101616121628332A2A3E3C31333A3C353A34231B1424172C464B474B
-0B06030614070404040712261D2525181826282826263A3E3E35231B1A14223F4B4B4B4C
-13130B1321190E0E09071930333A31232A2E2E261D1B343E3E45341A110B2C4B4C4B4B4C
-1314130C18250D0D1C161225334245423E3C3C3426213249545B48270F0A40564F4C4747
-172222173E2604041E45311C26292E33313335302E39444D483421150F1336564F4C4747
-2C3B2F1A12070201042545291C3E35231D25292326303E3A39444332200C06364B4B474B
-3F46362E331E0E0102020E1C16293E353028282526303A425B5E4D240F0603174C4F4C4E
-4B4B3B231E1E16040404091E281916101828252525314554423319111524130B40504F4F
-51533B0D07070707070912495D3C10080810231D0E122E3C291D1B2E575D1A0B46504C4C
-535A240933444D2504040D3E490C000F08010C01080A0F29313021435E571B0B1F4B4F4E
-5A592D1045493A250D070712050008413D0F08031A1700113C4D3232321A0C030B465650
+local WAVE_PIXELS = [[
+0000000000050B0E0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E0B050000000000
+000000030B0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0C03000000
+0000040E0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E040000
+00030E0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E0300
+000B0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0B00
+050F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F05
+0A0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0B
+0E0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E
+0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0D0C0C0E0F0F0F0F0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0A0401000001060E0F0F0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E0400000002060705060F0F0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E03000001090F0F0F0F0F0F0F0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E030000030D0F09040202070E0F0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F060000020E0D030000000000020E0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F08040A0F0F0F0A0000000D0D010000040A0E0E0A0D0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0B0000000B0F0D010000090E020000080F0F0C0D0F0F0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0A0001000105010000060F040000090F08020000040E0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0E02000000000000040F080000060F0600000003030B0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F0C0200000000060F0B0000030F080000010B0F0F0F0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F0F0F0A07080D0F0B0100000D0C0000000B0F0F0F0F0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F0C060D0F0F0D060000000A0F020000070F0F0F0F0F0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F0F0300020200000000090F040000030F0F0F0F0F0F0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F0F0E0500000000040C0F050000010C0F0F0F0F0F0F0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F0F0F0F0D0B0C0E0F0B030000000A0F0F0F0F0F0F0F0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F0F0F0F0F09070703000000010A0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F0F0F0F0F0C0400000102070D0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F
+0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E0D0D0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F
+0E0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E
+0A0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0A
+050F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F05
+000B0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0B00
+00020E0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E0200
+0000040E0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E040000
+000000030B0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0B03000000
+0000000000050A0E0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0F0E0B050000000000
 ]]
 
 local Players = game:GetService("Players")
@@ -283,9 +109,9 @@ local function newButton(parent, text, y, height)
     local b = Instance.new("TextButton")
     b.Size = UDim2.new(1, -24, 0, height)
     b.Position = UDim2.fromOffset(12, y)
-    b.BackgroundColor3 = Color3.fromRGB(48, 57, 78)
+    b.BackgroundColor3 = Color3.fromRGB(57, 57, 57)
     b.BorderSizePixel = 0
-    b.TextColor3 = Color3.fromRGB(236, 243, 255)
+    b.TextColor3 = Color3.fromRGB(242, 242, 242)
     b.Font = Enum.Font.GothamBold
     b.TextSize = 14
     b.TextTruncate = Enum.TextTruncate.AtEnd
@@ -294,7 +120,7 @@ local function newButton(parent, text, y, height)
     b.Parent = parent
     corner(b, 12)
     local outline = Instance.new("UIStroke")
-    outline.Color = Color3.fromRGB(91, 109, 141)
+    outline.Color = Color3.fromRGB(107, 107, 107)
     outline.Transparency = 0.60
     outline.Thickness = 1
     outline.Parent = b
@@ -367,7 +193,7 @@ local function makeDraggable(object, onTap, moveTarget, canMove)
     end)
 end
 
--- MAIN ICON: embedded snow-leopard photo (no asset ID required)
+-- MAIN ICON: embedded monochrome wave icon (no asset ID required)
 local function decodeBase64(data)
     local alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
     local result, accumulator, bits = {}, 0, 0
@@ -395,8 +221,8 @@ local function tryEmbeddedPhoto()
         return nil
     end
     local ok, asset = pcall(function()
-        local path = "snow_leopard_menu_embedded.png"
-        writefile(path, decodeBase64(EMBEDDED_LEOPARD_PNG))
+        local path = "monochrome_wave_menu.png"
+        writefile(path, decodeBase64(EMBEDDED_WAVE_PNG))
         return makeAsset(path)
     end)
     if ok and type(asset) == "string" and asset ~= "" then
@@ -407,19 +233,19 @@ end
 
 local icon = Instance.new("Frame")
 icon.Name = "MainIcon"
-icon.Size = UDim2.fromOffset(60, 60)
+icon.Size = UDim2.fromOffset(44, 44)
 icon.AnchorPoint = Vector2.new(0.5, 0.5)
 icon.Position = UDim2.new(1, -42, 0.4, 0)
-icon.BackgroundColor3 = Color3.fromRGB(31, 31, 43)
+icon.BackgroundColor3 = Color3.fromRGB(32, 32, 32)
 icon.BorderSizePixel = 0
 icon.Parent = gui
-corner(icon, 30)
+corner(icon, 10)
 
 local function drawPixelFallback()
     -- Portable fallback: draw a recognizable 36x36 version of the user's
     -- exact photo using GUI pixels. Works without uploads or image APIs.
     local colors = {}
-    for i, hex in ipairs(LEOPARD_PALETTE) do
+    for i, hex in ipairs(WAVE_PALETTE) do
         colors[i] = Color3.fromRGB(
             tonumber(hex:sub(1, 2), 16),
             tonumber(hex:sub(3, 4), 16),
@@ -427,11 +253,11 @@ local function drawPixelFallback()
         )
     end
     local y = 0
-    for row in LEOPARD_PIXELS:gmatch("[^\r\n]+") do
+    for row in WAVE_PIXELS:gmatch("[^\r\n]+") do
         y = y + 1
         for x = 1, 36 do
             local dx, dy = x - 18.5, y - 18.5
-            if dx * dx + dy * dy <= 17.4 * 17.4 then
+            if math.max(math.abs(dx), math.abs(dy)) <= 17.5 and (math.max(math.abs(dx)-9.5, 0)^2 + math.max(math.abs(dy)-9.5, 0)^2 <= 8^2) then
                 local idx = tonumber(row:sub(x * 2 - 1, x * 2), 16)
                 if idx then
                     local pixel = Instance.new("Frame")
@@ -452,14 +278,14 @@ end
 local photoAsset = tryEmbeddedPhoto()
 if photoAsset then
     local photoLabel = Instance.new("ImageLabel")
-    photoLabel.Name = "SnowLeopardPhoto"
+    photoLabel.Name = "MonochromeWaveIcon"
     photoLabel.Size = UDim2.fromScale(1, 1)
     photoLabel.BackgroundTransparency = 1
     photoLabel.Image = photoAsset
     photoLabel.ScaleType = Enum.ScaleType.Crop
     photoLabel.ZIndex = 2
     photoLabel.Parent = icon
-    corner(photoLabel, 30)
+    corner(photoLabel, 14)
     -- Some clients return a local asset URI but cannot display it.
     -- If the photo has not loaded, show the built-in pixel version instead.
     task.delay(4, function()
@@ -473,7 +299,7 @@ else
 end
 
 local stroke = Instance.new("UIStroke")
-stroke.Color = Color3.fromRGB(170, 210, 255)
+stroke.Color = Color3.fromRGB(205, 205, 205)
 stroke.Thickness = 2
 stroke.Parent = icon
 
@@ -486,18 +312,18 @@ iconTouch.Text = ""
 iconTouch.Active = true
 iconTouch.ZIndex = 3
 iconTouch.Parent = icon
-corner(iconTouch, 30)
+corner(iconTouch, 14)
 
 -- Menu
 local menu = Instance.new("Frame")
-menu.Size = UDim2.fromOffset(414, 490)
-menu.BackgroundColor3 = Color3.fromRGB(20, 26, 43)
+menu.Size = UDim2.fromOffset(720, 520)
+menu.BackgroundColor3 = Color3.fromRGB(26, 26, 26)
 menu.BorderSizePixel = 0
 menu.Visible = false
 menu.Parent = gui
 corner(menu, 18)
 local menuStroke = Instance.new("UIStroke")
-menuStroke.Color = Color3.fromRGB(108, 147, 195)
+menuStroke.Color = Color3.fromRGB(142, 142, 142)
 menuStroke.Thickness = 1.6
 menuStroke.Transparency = 0.25
 menuStroke.Parent = menu
@@ -522,8 +348,8 @@ local function updateMenuPosition()
     local viewport = camera.ViewportSize
     local center = icon.AbsolutePosition + icon.AbsoluteSize / 2
     -- Limit menu dimensions to the visible screen (mobile landscape supported).
-    local width = math.min(414, math.max(220, viewport.X - 28))
-    local height = math.min(490, math.max(200, viewport.Y - 24))
+    local width = math.min(720, math.max(220, viewport.X - 28))
+    local height = math.min(520, math.max(200, viewport.Y - 24))
     if menu.Size.X.Offset ~= width or menu.Size.Y.Offset ~= height then
         menu.Size = UDim2.fromOffset(width, height)
     end
@@ -551,8 +377,8 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -30, 0, 40)
 title.Position = UDim2.fromOffset(15, 8)
 title.BackgroundTransparency = 1
-title.Text = "МЕЙ МАЙ  ·  ПВП 17.2"
-title.TextColor3 = Color3.fromRGB(242, 248, 255)
+title.Text = "MEI MAI  /  PVP 18.0"
+title.TextColor3 = Color3.fromRGB(247, 247, 247)
 title.Font = Enum.Font.GothamBold
 title.TextSize = 20
 title.TextXAlignment = Enum.TextXAlignment.Left
@@ -564,7 +390,7 @@ subtitle.Position = UDim2.fromOffset(15, 43)
 subtitle.BackgroundTransparency = 1
 subtitle.Text = "KORBLOX  •  X-RAY  •  QUICK SPAWN"
 subtitle.TextXAlignment = Enum.TextXAlignment.Left
-subtitle.TextColor3 = Color3.fromRGB(132, 175, 219)
+subtitle.TextColor3 = Color3.fromRGB(169, 169, 169)
 subtitle.TextSize = 11
 subtitle.Font = Enum.Font.GothamMedium
 subtitle.Parent = mainScroll
@@ -581,13 +407,13 @@ fovLabel.Parent = mainScroll
 local slider = Instance.new("Frame")
 slider.Size = UDim2.new(1, -32, 0, 8)
 slider.Position = UDim2.fromOffset(16, 106)
-slider.BackgroundColor3 = Color3.fromRGB(70, 70, 85)
+slider.BackgroundColor3 = Color3.fromRGB(71, 71, 71)
 slider.Active = true
 slider.Parent = mainScroll
 corner(slider, 5)
 
 local fill = Instance.new("Frame")
-fill.BackgroundColor3 = Color3.fromRGB(255, 166, 122)
+fill.BackgroundColor3 = Color3.fromRGB(182, 182, 182)
 fill.Size = UDim2.fromScale(0, 1)
 fill.Parent = slider
 corner(fill, 5)
@@ -653,7 +479,7 @@ local status = Instance.new("TextLabel")
 status.Size = UDim2.new(1, -20, 0, 44)
 status.Position = UDim2.fromOffset(10, 548)
 status.BackgroundTransparency = 1
-status.TextColor3 = Color3.fromRGB(190, 190, 205)
+status.TextColor3 = Color3.fromRGB(191, 191, 191)
 status.Font = Enum.Font.Gotham
 status.TextSize = 11
 status.Text = "Ready"
@@ -668,8 +494,8 @@ connect(lockBtn.Activated, function()
     spawnLocked = not spawnLocked
     lockBtn.Text = spawnLocked and "SPAWN LOCK: ON" or "SPAWN LOCK: OFF"
     lockBtn.BackgroundColor3 = spawnLocked
-        and Color3.fromRGB(150, 105, 185)
-        or Color3.fromRGB(60, 60, 75)
+        and Color3.fromRGB(120, 120, 120)
+        or Color3.fromRGB(61, 61, 61)
     status.Text = spawnLocked and "SPAWN position locked" or "SPAWN position unlocked"
 end)
 
@@ -679,7 +505,7 @@ spawnIcon.Name = "QuickSpawnIcon"
 spawnIcon.Size = UDim2.fromOffset(100, 100)
 spawnIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 spawnIcon.Position = UDim2.new(1, -115, 0.68, 0)
-spawnIcon.BackgroundColor3 = Color3.fromRGB(55, 120, 92)
+spawnIcon.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 spawnIcon.Text = "SPAWN"
 spawnIcon.TextColor3 = Color3.new(1, 1, 1)
 spawnIcon.Font = Enum.Font.GothamBold
@@ -690,7 +516,7 @@ spawnIcon.Parent = gui
 corner(spawnIcon, 22)
 
 local spawnStroke = Instance.new("UIStroke")
-spawnStroke.Color = Color3.fromRGB(125, 235, 165)
+spawnStroke.Color = Color3.fromRGB(207, 207, 207)
 spawnStroke.Thickness = 2
 spawnStroke.Parent = spawnIcon
 
@@ -702,7 +528,7 @@ end
 -- Toy chooser
 local picker = Instance.new("Frame")
 picker.Size = UDim2.fromScale(1, 1)
-picker.BackgroundColor3 = Color3.fromRGB(25, 32, 52)
+picker.BackgroundColor3 = Color3.fromRGB(32, 32, 32)
 picker.Visible = false
 picker.ZIndex = 10
 picker.Parent = menu
@@ -722,7 +548,7 @@ pickTitle.Parent = picker
 local scroll = Instance.new("ScrollingFrame")
 scroll.Size = UDim2.new(1, -24, 1, -115)
 scroll.Position = UDim2.fromOffset(12, 44)
-scroll.BackgroundColor3 = Color3.fromRGB(37, 37, 50)
+scroll.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
 scroll.BorderSizePixel = 0
 scroll.ScrollBarThickness = 4
 scroll.CanvasSize = UDim2.fromOffset(0, 0)
@@ -789,7 +615,7 @@ local function refreshInventory()
         local toyBtn = Instance.new("TextButton")
         toyBtn.Name = toyName
         toyBtn.Size = UDim2.new(1, -4, 0, 34)
-        toyBtn.BackgroundColor3 = Color3.fromRGB(52, 52, 68)
+        toyBtn.BackgroundColor3 = Color3.fromRGB(53, 53, 53)
         toyBtn.TextColor3 = Color3.new(1, 1, 1)
         toyBtn.Font = Enum.Font.Gotham
         toyBtn.TextSize = 12
@@ -819,8 +645,8 @@ connect(quickBtn.Activated, function()
     quickEnabled = not quickEnabled
     quickBtn.Text = quickEnabled and "QUICK SPAWN: ON" or "QUICK SPAWN: OFF"
     quickBtn.BackgroundColor3 = quickEnabled
-        and Color3.fromRGB(55, 120, 92)
-        or Color3.fromRGB(60, 60, 75)
+        and Color3.fromRGB(104, 104, 104)
+        or Color3.fromRGB(61, 61, 61)
     changeBtn.Visible = quickEnabled
     updateSpawnVisibility()
     relayoutControls()
@@ -843,7 +669,7 @@ choosePlayerBtn.Visible = false
 playerPicker = Instance.new("Frame")
 playerPicker.Name = "PlayerPicker"
 playerPicker.Size = UDim2.fromScale(1, 1)
-playerPicker.BackgroundColor3 = Color3.fromRGB(25, 32, 52)
+playerPicker.BackgroundColor3 = Color3.fromRGB(32, 32, 32)
 playerPicker.BorderSizePixel = 0
 playerPicker.ZIndex = 10
 playerPicker.Visible = false
@@ -864,7 +690,7 @@ playerTitle.Parent = playerPicker
 local playerScroll = Instance.new("ScrollingFrame")
 playerScroll.Size = UDim2.new(1, -24, 1, -115)
 playerScroll.Position = UDim2.fromOffset(12, 44)
-playerScroll.BackgroundColor3 = Color3.fromRGB(37, 37, 50)
+playerScroll.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
 playerScroll.BorderSizePixel = 0
 playerScroll.ScrollBarThickness = 4
 playerScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -1033,7 +859,7 @@ local function refreshPlayers()
         local entry = Instance.new("TextButton")
         entry.Name = string.format("Player_%03d", i)
         entry.Size = UDim2.new(1, -4, 0, 36)
-        entry.BackgroundColor3 = Color3.fromRGB(52, 52, 68)
+        entry.BackgroundColor3 = Color3.fromRGB(53, 53, 53)
         entry.TextColor3 = Color3.new(1, 1, 1)
         entry.Font = Enum.Font.Gotham
         entry.TextSize = 12
@@ -1065,8 +891,8 @@ connect(highlightBtn.Activated, function()
     highlightBtn.Text = highlightEnabled
         and "X-RAY HIGHLIGHT: ON" or "X-RAY HIGHLIGHT: OFF"
     highlightBtn.BackgroundColor3 = highlightEnabled
-        and Color3.fromRGB(170, 50, 50)
-        or Color3.fromRGB(60, 60, 75)
+        and Color3.fromRGB(76, 76, 76)
+        or Color3.fromRGB(61, 61, 61)
     choosePlayerBtn.Visible = highlightEnabled
     relayoutControls()
 
@@ -1245,8 +1071,8 @@ connect(rotateBtn.Activated, function()
     rotateBtn.Text = hideRotateEnabled
         and "HIDE ROTATE: ON" or "HIDE ROTATE: OFF"
     rotateBtn.BackgroundColor3 = hideRotateEnabled
-        and Color3.fromRGB(64, 105, 170)
-        or Color3.fromRGB(60, 60, 75)
+        and Color3.fromRGB(101, 101, 101)
+        or Color3.fromRGB(61, 61, 61)
 
     if hideRotateEnabled then
         hideRotateButtons()
@@ -1298,18 +1124,58 @@ local pvpControls = {
     highlightBtn, choosePlayerBtn, rotateBtn, thirdPersonBtn,
     cameraDistanceBtn, korbloxBtn,
 }
+local nav = Instance.new("Frame")
+nav.Size = UDim2.new(0, 76, 1, -20)
+nav.Position = UDim2.fromOffset(8, 10)
+nav.BackgroundColor3 = Color3.fromRGB(17,17,17)
+nav.BorderSizePixel = 0
+nav.Parent = menu
+corner(nav, 9)
+mainScroll.Position = UDim2.fromOffset(92, 0)
+mainScroll.Size = UDim2.new(1, -100, 1, 0)
+local tab = "ALL"
+local groups = { [deviceBtn]="SETUP", [hotkeyBtn]="SETUP", [quickBtn]="SPAWN", [changeBtn]="SPAWN", [lockBtn]="SPAWN", [highlightBtn]="VIEW", [choosePlayerBtn]="VIEW", [rotateBtn]="VIEW", [thirdPersonBtn]="VIEW", [cameraDistanceBtn]="VIEW", [korbloxBtn]="VIEW" }
+local tabs = {}
+for i, name in ipairs({"ALL", "VIEW", "SPAWN", "SETUP"}) do
+    local button = newButton(nav, name, 12+(i-1)*49, 40)
+    button.TextSize = 10
+    tabs[name] = button
+    connect(button.Activated, function()
+        tab = name
+        mainScroll.CanvasPosition = Vector2.zero
+        relayoutControls()
+    end)
+end
+-- Keep feature visibility intact; filtering moves controls outside the clipped viewport.
+mainScroll.ClipsDescendants = true
 relayoutControls = function()
-    local y = 135
+    local wide = mainScroll.AbsoluteSize.X >= 440
+    local columns = wide and 2 or 1
+    local count = 0
+    local showFov = tab == "ALL" or tab == "VIEW"
+    fovLabel.Visible = showFov
+    slider.Visible = showFov
+    local startY = showFov and 135 or 76
+    for name, button in pairs(tabs) do
+        button.BackgroundColor3 = name == tab and Color3.fromRGB(90,90,90) or Color3.fromRGB(35,35,35)
+    end
     for _, button in ipairs(pvpControls) do
-        button.Size = UDim2.new(1, -28, 0, 40)
-        if button.Visible then
-            button.Position = UDim2.fromOffset(14, y)
-            y = y + 49
+        if button.Visible and (tab == "ALL" or groups[button] == tab) then
+            local col = count % columns
+            local row = math.floor(count / columns)
+            button.Size = UDim2.new(1/columns, -20, 0, 43)
+            button.Position = UDim2.new(col/columns, 10, 0, startY + row*53)
+            count = count + 1
+        else
+            button.Position = UDim2.fromOffset(-10000, 0)
         end
     end
-    status.Position = UDim2.fromOffset(13, y + 3)
-    mainScroll.CanvasSize = UDim2.fromOffset(0, y + 80)
+    local y = startY + math.ceil(count/columns)*53
+    status.Position = UDim2.fromOffset(10, y+5)
+    mainScroll.CanvasSize = UDim2.fromOffset(0, y+65)
 end
+connect(mainScroll:GetPropertyChangedSignal("AbsoluteSize"), relayoutControls)
+
 relayoutControls()
 local thirdPersonEnabled = false
 -- 14-stud steps: 14, 28, ..., 182. Last step is +8 to end at exactly 190.
@@ -1406,8 +1272,8 @@ local function setThirdCamera(enabled)
     thirdPersonEnabled = enabled
     thirdPersonBtn.Text = enabled and "3RD PERSON: ON" or "3RD PERSON: OFF"
     thirdPersonBtn.BackgroundColor3 = enabled
-        and Color3.fromRGB(63, 127, 182)
-        or Color3.fromRGB(60, 60, 75)
+        and Color3.fromRGB(117, 117, 117)
+        or Color3.fromRGB(61, 61, 61)
     if enabled then
         thirdSavedMode = player.CameraMode
         thirdSavedMin = player.CameraMinZoomDistance
@@ -1679,8 +1545,8 @@ local function setKorbloxEnabled(enabled)
     korbloxEnabled = enabled
     korbloxBtn.Text = enabled and "KORBLOX LEG: ON" or "KORBLOX LEG: OFF"
     korbloxBtn.BackgroundColor3 = enabled
-        and Color3.fromRGB(102, 79, 185)
-        or Color3.fromRGB(60, 60, 75)
+        and Color3.fromRGB(92, 92, 92)
+        or Color3.fromRGB(61, 61, 61)
     if enabled then
         applyKorbloxVisibility()
         status.Text = "Korblox ON; attached mesh / official R15"
@@ -1726,7 +1592,7 @@ local function spawnSelectedToy()
         return
     end
     local now = os.clock()
-    if now - lastSpawn < 0.5 then return end
+    if now - lastSpawn < 0.2 then return end
     lastSpawn = now
     local character = player.Character
     local camPart = character and character:FindFirstChild("CamPart")
@@ -1769,7 +1635,7 @@ end)
 local intro = Instance.new("Frame")
 intro.Name = "DeviceWelcome"
 intro.Size = UDim2.fromScale(1, 1)
-intro.BackgroundColor3 = Color3.fromRGB(5, 9, 18)
+intro.BackgroundColor3 = Color3.fromRGB(9, 9, 9)
 intro.BackgroundTransparency = 1
 intro.BorderSizePixel = 0
 intro.Active = true
@@ -1782,20 +1648,20 @@ introPanel.Name = "WelcomePanel"
 introPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 introPanel.Position = UDim2.fromScale(0.5, 0.57)
 introPanel.Size = UDim2.fromOffset(710, 480)
-introPanel.BackgroundColor3 = Color3.fromRGB(20, 31, 52)
+introPanel.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 introPanel.BorderSizePixel = 0
 introPanel.ZIndex = 51
 introPanel.Parent = intro
 corner(introPanel, 24)
 local introStroke = Instance.new("UIStroke")
-introStroke.Color = Color3.fromRGB(94, 159, 220)
+introStroke.Color = Color3.fromRGB(150, 150, 150)
 introStroke.Transparency = 0.17
 introStroke.Thickness = 2
 introStroke.Parent = introPanel
 local introGradient = Instance.new("UIGradient")
 introGradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(27, 44, 75)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 20, 36)),
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(43, 43, 43)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 20, 20)),
 })
 introGradient.Rotation = 115
 introGradient.Parent = introPanel
@@ -1820,12 +1686,12 @@ local function introText(name, content, position, size, font, textSize, color)
 end
 
 local eyebrow = introText("Eyebrow", "MEI MAI  /  PVP 17.0", UDim2.fromScale(0.08, 0.055),
-    UDim2.fromScale(0.84, 0.075), Enum.Font.GothamBold, 13, Color3.fromRGB(113, 207, 240))
+    UDim2.fromScale(0.84, 0.075), Enum.Font.GothamBold, 13, Color3.fromRGB(189, 189, 189))
 local introTitle = introText("Heading", "НА ЧЁМ ИГРАЕМ?", UDim2.fromScale(0.08, 0.14),
-    UDim2.fromScale(0.84, 0.105), Enum.Font.GothamBold, 30, Color3.fromRGB(247, 252, 255))
+    UDim2.fromScale(0.84, 0.105), Enum.Font.GothamBold, 30, Color3.fromRGB(251, 251, 251))
 local introSub = introText("Subheading", "Выбери устройство — Quick Spawn настроится под него",
     UDim2.fromScale(0.08, 0.255), UDim2.fromScale(0.84, 0.075),
-    Enum.Font.Gotham, 14, Color3.fromRGB(181, 198, 219))
+    Enum.Font.Gotham, 14, Color3.fromRGB(196, 196, 196))
 
 local function deviceCard(name, emblem, heading, detail, x, primary)
     local card = Instance.new("TextButton")
@@ -1840,7 +1706,7 @@ local function deviceCard(name, emblem, heading, detail, x, primary)
     card.Parent = introPanel
     corner(card, 18)
     local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(168, 222, 255)
+    stroke.Color = Color3.fromRGB(213, 213, 213)
     stroke.Transparency = 0.48
     stroke.Thickness = 1.5
     stroke.Parent = card
@@ -1872,7 +1738,7 @@ local function deviceCard(name, emblem, heading, detail, x, primary)
     detailLabel.TextWrapped = true
     detailLabel.TextSize = 12
     detailLabel.Font = Enum.Font.GothamMedium
-    detailLabel.TextColor3 = Color3.fromRGB(226, 238, 249)
+    detailLabel.TextColor3 = Color3.fromRGB(236, 236, 236)
     detailLabel.ZIndex = 55
     detailLabel.Parent = card
     connect(card.MouseEnter, function()
@@ -1887,19 +1753,19 @@ local function deviceCard(name, emblem, heading, detail, x, primary)
 end
 
 local phoneCard, phoneGlyph, phoneName, phoneDetail = deviceCard("PhoneCard", "📱", "ТЕЛЕФОН",
-    "Зелёная кнопка SPAWN будет на экране", 0.08, Color3.fromRGB(34, 111, 106))
+    "Кнопка SPAWN будет на экране", 0.08, Color3.fromRGB(94, 94, 94))
 local pcCard, pcGlyph, pcName, pcDetail = deviceCard("PcCard", "⌨", "КОМПЬЮТЕР",
-    "Назначишь клавишу для быстрого SPAWN", 0.52, Color3.fromRGB(73, 78, 157))
+    "Назначишь клавишу для быстрого SPAWN", 0.52, Color3.fromRGB(83, 83, 83))
 local introFoot = introText("Foot", "Любой режим можно изменить позже в меню ПВП",
     UDim2.fromScale(0.07, 0.88), UDim2.fromScale(0.86, 0.08),
-    Enum.Font.Gotham, 12, Color3.fromRGB(167, 188, 214))
+    Enum.Font.Gotham, 12, Color3.fromRGB(185, 185, 185))
 
 local keyCard = Instance.new("TextButton")
 keyCard.Name = "AssignKey"
 keyCard.Size = UDim2.fromScale(0.78, 0.22)
 keyCard.Position = UDim2.fromScale(0.11, 0.39)
-keyCard.BackgroundColor3 = Color3.fromRGB(51, 82, 132)
-keyCard.TextColor3 = Color3.fromRGB(246, 251, 255)
+keyCard.BackgroundColor3 = Color3.fromRGB(79, 79, 79)
+keyCard.TextColor3 = Color3.fromRGB(250, 250, 250)
 keyCard.TextSize = 21
 keyCard.Font = Enum.Font.GothamBold
 keyCard.ZIndex = 55
@@ -1911,7 +1777,7 @@ local proceedBtn = Instance.new("TextButton")
 proceedBtn.Name = "Continue"
 proceedBtn.Size = UDim2.fromScale(0.55, 0.13)
 proceedBtn.Position = UDim2.fromScale(0.225, 0.67)
-proceedBtn.BackgroundColor3 = Color3.fromRGB(48, 149, 115)
+proceedBtn.BackgroundColor3 = Color3.fromRGB(125, 125, 125)
 proceedBtn.TextColor3 = Color3.new(1, 1, 1)
 proceedBtn.Font = Enum.Font.GothamBold
 proceedBtn.TextSize = 18
@@ -1925,8 +1791,8 @@ local introBackBtn = Instance.new("TextButton")
 introBackBtn.Name = "GoBack"
 introBackBtn.Size = UDim2.fromScale(0.25, 0.09)
 introBackBtn.Position = UDim2.fromScale(0.375, 0.83)
-introBackBtn.BackgroundColor3 = Color3.fromRGB(42, 52, 72)
-introBackBtn.TextColor3 = Color3.fromRGB(201, 216, 234)
+introBackBtn.BackgroundColor3 = Color3.fromRGB(51, 51, 51)
+introBackBtn.TextColor3 = Color3.fromRGB(214, 214, 214)
 introBackBtn.Font = Enum.Font.Gotham
 introBackBtn.TextSize = 14
 introBackBtn.Text = "← НАЗАД"
@@ -2022,7 +1888,7 @@ local function finishDevice(mode)
     hotkeyBtn.Visible = mode == "PC"
     quickEnabled = true
     quickBtn.Text = "QUICK SPAWN: ON"
-    quickBtn.BackgroundColor3 = Color3.fromRGB(55, 120, 92)
+    quickBtn.BackgroundColor3 = Color3.fromRGB(104, 104, 104)
     changeBtn.Visible = true
     updateSpawnVisibility()
     relayoutControls()
@@ -2030,7 +1896,7 @@ local function finishDevice(mode)
     if mode == "PC" then
         status.Text = "PC ready: spawn with " .. spawnHotkey.Name .. " (choose toy first)"
     else
-        status.Text = "Phone ready: green SPAWN button enabled"
+        status.Text = "Phone ready: black SPAWN button enabled"
     end
     menu.Visible = true
     updateMenuPosition()

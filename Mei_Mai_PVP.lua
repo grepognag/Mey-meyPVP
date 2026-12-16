@@ -1618,22 +1618,25 @@ local function paintPalletPart(part, owned)
     if not model.Name:lower():find("pallet", 1, true) then return end
     paintedParts[part] = true
     local asset = loadGalaxy()
-    part.Material = Enum.Material.SmoothPlastic
+    -- Preserve invisible collision parts and the original mesh geometry.
+    if part.Transparency >= 0.95 then return end
+    local mesh = part:FindFirstChildOfClass("SpecialMesh")
+    part.Material = Enum.Material.Fabric
     part.Reflectance = 0
     part.Color = asset and Color3.new(1,1,1) or Color3.fromRGB(48,18,77)
-    for _, child in ipairs(part:GetChildren()) do
-        if child:IsA("Texture") or child:IsA("Decal") or child:IsA("SurfaceAppearance") then child:Destroy() end
-        if child:IsA("SpecialMesh") then child.TextureId = asset or "" end
-    end
-    if part:IsA("MeshPart") then
-        pcall(function() part.TextureID = asset or "" end)
-    elseif asset then
-        for _, face in ipairs(Enum.NormalId:GetEnumItems()) do
-            local texture = Instance.new("Decal")
-            texture.Name = "MeiGalaxy"
-            texture.Face = face
-            texture.Texture = asset
-            texture.Parent = part
+    if asset then
+        if part:IsA("MeshPart") then
+            pcall(function() part.TextureID = asset end)
+        elseif mesh then
+            pcall(function() mesh.TextureId = asset end)
+        else
+            -- Do not project rectangular decals over mesh openings or hitboxes.
+            part.Color = Color3.fromRGB(48,18,77)
+        end
+        for _, child in ipairs(part:GetChildren()) do
+            if child:IsA("SurfaceAppearance") then
+                pcall(function() child.ColorMap = asset end)
+            end
         end
     end
 end

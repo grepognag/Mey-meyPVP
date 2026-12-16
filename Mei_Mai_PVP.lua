@@ -1593,38 +1593,49 @@ RunService:BindToRenderStep(
     applyKorbloxVisibility
 )
 
--- Local matte pallet palette (no external texture asset).
-local function tintPallet(model)
-    if not model:IsA("Model") then return end
-    local name = model.Name:lower():gsub("[^%a]", "")
-    if name ~= "pallet" and name ~= "lightbrownpallet" then return end
-    local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-    if not root or (model:GetPivot().Position - root.Position).Magnitude > 35 then return end
-    for _, part in ipairs(model:GetDescendants()) do
-        if part:IsA("BasePart") then
-            local n = (math.noise(part.Position.X * .8, part.Position.Z * .8) + 1) / 2
-            part.Color = Color3.fromRGB(12, 9, 20):Lerp(Color3.fromRGB(91, 39, 130), n)
-            part.Material = Enum.Material.SmoothPlastic
-            part.Reflectance = 0
+-- Only tint toys inside the local player's spawned-toys container.
+local function tintOwnedPallet(obj)
+    local owned = workspace:FindFirstChild(player.Name .. "SpawnedInToys")
+    if not owned or not obj:IsDescendantOf(owned) then return end
+    local model = obj
+    while model.Parent and model.Parent ~= owned do model = model.Parent end
+    if not model.Name:lower():find("pallet", 1, true) then return end
+    local function tint(part)
+        if not part:IsA("BasePart") then return end
+        local n = (math.noise(part.Position.X * .8, part.Position.Z * .8) + 1) / 2
+        part.Color = Color3.fromRGB(9, 6, 15):Lerp(Color3.fromRGB(80, 29, 125), n)
+        part.Material = Enum.Material.SmoothPlastic
+        part.Reflectance = 0
+        if part:IsA("MeshPart") then part.TextureID = "" end
+        for _, child in ipairs(part:GetChildren()) do
+            if child:IsA("Texture") or child:IsA("Decal") or child:IsA("SurfaceAppearance") then child:Destroy() end
+            if child:IsA("SpecialMesh") then child.TextureId = "" end
         end
     end
+    if model:IsA("BasePart") then tint(model) end
+    for _, part in ipairs(model:GetDescendants()) do tint(part) end
 end
 connect(workspace.DescendantAdded, function(obj)
-    if quickEnabled and obj:IsA("Model") then
-        task.defer(function() if obj.Parent then tintPallet(obj) end end)
-    end
+    if quickEnabled then task.defer(function() if obj.Parent then tintOwnedPallet(obj) end end) end
 end)
 
 -- Spawn via the game's existing server endpoint (subject to game permissions)
 local function spawnSelectedToy()
     if not quickEnabled then return end
-    local toyName = "Pallet"
+    local toyName
     local contents = getToyContents()
     if contents then
         for _, item in ipairs(contents:GetChildren()) do
-            local n = item.Name:lower():gsub("[^%a]", "")
-            if n == "lightbrownpallet" or n == "pallet" then toyName = item.Name; break end
+            if item:IsA("GuiObject") and item.Name:lower():find("pallet", 1, true) then
+                toyName = item.Name
+                break
+            end
         end
+    end
+    if not toyName then
+        status.Text = "Pallet not found: open TOYS MENU first"
+        warn("Quick Spawn: Pallet not found in inventory")
+        return
     end
     if typeof(toyName) ~= "string" or toyName == "" then
         status.Text = "Choose a toy first"

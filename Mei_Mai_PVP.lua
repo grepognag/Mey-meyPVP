@@ -87,7 +87,7 @@ local activeTargetTag = nil
 local activeTargetText = nil
 local highlightedCharacter = nil
 local targetRespawnConnection = nil
-local selectedToy = nil
+local selectedToy = "Pallet"
 local lastSpawn = 0
 local connections = {}
 local originalFOV = workspace.CurrentCamera
@@ -506,7 +506,7 @@ spawnIcon.Size = UDim2.fromOffset(100, 100)
 spawnIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 spawnIcon.Position = UDim2.new(1, -115, 0.68, 0)
 spawnIcon.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-spawnIcon.Text = "SPAWN"
+spawnIcon.Text = ""
 spawnIcon.TextColor3 = Color3.new(1, 1, 1)
 spawnIcon.Font = Enum.Font.GothamBold
 spawnIcon.TextSize = 16
@@ -647,17 +647,17 @@ connect(quickBtn.Activated, function()
     quickBtn.BackgroundColor3 = quickEnabled
         and Color3.fromRGB(104, 104, 104)
         or Color3.fromRGB(61, 61, 61)
-    changeBtn.Visible = quickEnabled
+    changeBtn.Visible = false
     updateSpawnVisibility()
     relayoutControls()
     if quickEnabled then
-        if not selectedToy then openPicker() end
+        status.Text = "Quick Spawn: Pallet"
     else
         picker.Visible = false
         status.Text = "Quick Spawn disabled"
     end
 end)
-connect(changeBtn.Activated, openPicker)
+-- Fixed Pallet selection
 connect(refreshBtn.Activated, refreshInventory)
 connect(backBtn.Activated, function() picker.Visible = false end)
 
@@ -1083,25 +1083,35 @@ connect(rotateBtn.Activated, function()
     end
 end)
 
-connect(playerGui.DescendantAdded, function(object)
-    if not hideRotateEnabled then return end
-    task.defer(function()
-        if hideRotateEnabled and object.Parent then
-            if isRotateControl(object) then hideRotateObject(object) end
-            local parent = object.Parent
-            if parent and isRotateControl(parent) then
-                hideRotateObject(parent)
-            end
-        end
-    end)
-end)
-
--- Some game controls are reused, or receive their name/text later.
--- A short check catches them without running a search every frame.
+-- React immediately to new controls and late name/text changes.
+local rotateWatch = setmetatable({}, {__mode = "k"})
+local function checkRotate(object)
+    if not hideRotateEnabled or not object.Parent then return end
+    if isRotateControl(object) then hideRotateObject(object) end
+    local parent = object.Parent
+    if parent and isRotateControl(parent) then hideRotateObject(parent) end
+end
+local function watchRotate(object)
+    if not object:IsA("GuiObject") or object:IsDescendantOf(gui) then return end
+    if rotateWatch[object] then return end
+    rotateWatch[object] = true
+    connect(object:GetPropertyChangedSignal("Name"), function() checkRotate(object) end)
+    if object:IsA("TextButton") or object:IsA("TextLabel") then
+        connect(object:GetPropertyChangedSignal("Text"), function() checkRotate(object) end)
+    end
+    checkRotate(object)
+end
+connect(playerGui.DescendantAdded, watchRotate)
+for _, screen in ipairs(playerGui:GetChildren()) do
+    if screen ~= gui then
+        for _, object in ipairs(screen:GetDescendants()) do watchRotate(object) end
+    end
+end
+-- Fallback for context action buttons with late binding.
 connect(RunService.Heartbeat, function(deltaTime)
     if not hideRotateEnabled then return end
     rotateScanTime = rotateScanTime + deltaTime
-    if rotateScanTime >= 0.25 then
+    if rotateScanTime >= 0.1 then
         rotateScanTime = 0
         hideRotateButtons()
     end
@@ -1583,10 +1593,39 @@ RunService:BindToRenderStep(
     applyKorbloxVisibility
 )
 
+-- Local matte pallet palette (no external texture asset).
+local function tintPallet(model)
+    if not model:IsA("Model") then return end
+    local name = model.Name:lower():gsub("[^%a]", "")
+    if name ~= "pallet" and name ~= "lightbrownpallet" then return end
+    local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if not root or (model:GetPivot().Position - root.Position).Magnitude > 35 then return end
+    for _, part in ipairs(model:GetDescendants()) do
+        if part:IsA("BasePart") then
+            local n = (math.noise(part.Position.X * .8, part.Position.Z * .8) + 1) / 2
+            part.Color = Color3.fromRGB(12, 9, 20):Lerp(Color3.fromRGB(91, 39, 130), n)
+            part.Material = Enum.Material.SmoothPlastic
+            part.Reflectance = 0
+        end
+    end
+end
+connect(workspace.DescendantAdded, function(obj)
+    if quickEnabled and obj:IsA("Model") then
+        task.defer(function() if obj.Parent then tintPallet(obj) end end)
+    end
+end)
+
 -- Spawn via the game's existing server endpoint (subject to game permissions)
 local function spawnSelectedToy()
     if not quickEnabled then return end
-    local toyName = selectedToy or _G.SelectedToy
+    local toyName = "Pallet"
+    local contents = getToyContents()
+    if contents then
+        for _, item in ipairs(contents:GetChildren()) do
+            local n = item.Name:lower():gsub("[^%a]", "")
+            if n == "lightbrownpallet" or n == "pallet" then toyName = item.Name; break end
+        end
+    end
     if typeof(toyName) ~= "string" or toyName == "" then
         status.Text = "Choose a toy first"
         return
@@ -1889,20 +1928,18 @@ local function finishDevice(mode)
     quickEnabled = true
     quickBtn.Text = "QUICK SPAWN: ON"
     quickBtn.BackgroundColor3 = Color3.fromRGB(104, 104, 104)
-    changeBtn.Visible = true
+    changeBtn.Visible = false
     updateSpawnVisibility()
     relayoutControls()
     closeDeviceWelcome()
     if mode == "PC" then
-        status.Text = "PC ready: spawn with " .. spawnHotkey.Name .. " (choose toy first)"
+        status.Text = "PC ready: spawn with " .. spawnHotkey.Name .. " (Pallet)"
     else
         status.Text = "Phone ready: black SPAWN button enabled"
     end
     menu.Visible = true
     updateMenuPosition()
-    if not selectedToy then
-        openPicker()
-    end
+    picker.Visible = false
 end
 
 connect(phoneCard.Activated, function()

@@ -1621,22 +1621,37 @@ local function paintPalletPart(part, owned)
     -- Preserve invisible collision parts and the original mesh geometry.
     if part.Transparency >= 0.95 then return end
     local mesh = part:FindFirstChildOfClass("SpecialMesh")
-    part.Material = Enum.Material.Fabric
+    part.Material = Enum.Material.SmoothPlastic
     part.Reflectance = 0
-    part.Color = asset and Color3.new(1,1,1) or Color3.fromRGB(48,18,77)
-    if asset then
-        if part:IsA("MeshPart") then
-            pcall(function() part.TextureID = asset end)
-        elseif mesh then
-            pcall(function() mesh.TextureId = asset end)
-        else
-            -- Do not project rectangular decals over mesh openings or hitboxes.
-            part.Color = Color3.fromRGB(48,18,77)
-        end
+    part.Color = Color3.fromRGB(90, 45, 130)
+    if not asset then return end
+    if part:IsA("MeshPart") or mesh then
+        -- Preserve the original mesh and its openings; never add box decals.
         for _, child in ipairs(part:GetChildren()) do
-            if child:IsA("SurfaceAppearance") then
-                pcall(function() child.ColorMap = asset end)
+            if child:IsA("SurfaceAppearance") or child:IsA("Texture") or child:IsA("Decal") then
+                child:Destroy()
             end
+        end
+        local ok = pcall(function()
+            if part:IsA("MeshPart") then part.TextureID = asset
+            else mesh.TextureId = asset end
+        end)
+        if ok then part.Color = Color3.new(1,1,1) end
+    elseif part:IsA("Part") and part.Shape == Enum.PartType.Block then
+        -- Only decorate visible narrow individual planks, not broad proxy boxes.
+        local dims = {part.Size.X, part.Size.Y, part.Size.Z}
+        table.sort(dims)
+        if dims[2] > dims[3] * 0.45 then return end
+        for _, child in ipairs(part:GetChildren()) do
+            if child:IsA("Texture") or child:IsA("Decal") then child:Destroy() end
+        end
+        part.Color = Color3.new(1,1,1)
+        for _, face in ipairs(Enum.NormalId:GetEnumItems()) do
+            local decal = Instance.new("Decal")
+            decal.Name = "MeiGalaxy"
+            decal.Face = face
+            decal.Texture = asset
+            decal.Parent = part
         end
     end
 end

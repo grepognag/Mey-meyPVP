@@ -1,6 +1,6 @@
--- MEI MAI / PVP 19.2   •   PHONE + PC
+-- MEI MAI / PVP 19.3   •   PHONE + PC
 -- STYLE: independent local sky & pallet skins. Matte black, white neon and 50/50 are board-only.
--- Local weather follows the sky. STYLE also offers manual effects or Off.
+-- World-space, client-only weather. STYLE also offers manual effects or Off.
 -- Cubemap faces are 1024x1024. The reduced-memory decoder samples them at 512x512.
 -- The sky starts unchanged. Own pallet boards start with the original galaxy image.
 -- Original quick spawn, controls, icon and camera settings are retained.
@@ -417,7 +417,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -30, 0, 40)
 title.Position = UDim2.fromOffset(15, 8)
 title.BackgroundTransparency = 1
-title.Text = "MEI MAI  /  PVP 19.2"
+title.Text = "MEI MAI  /  PVP 19.3"
 title.TextColor3 = Color3.fromRGB(247, 247, 247)
 title.Font = Enum.Font.GothamBold
 title.TextSize = 20
@@ -1131,7 +1131,7 @@ relayoutControls = function()
     local count = 0
     local showFov = tab == "ALL" or tab == "VIEW"
     local isStyle = tab == "STYLE"
-    title.Text = width<260 and "MEI MAI  /  19.2" or "MEI MAI  /  PVP 19.2"
+    title.Text = width<260 and "MEI MAI  /  19.3" or "MEI MAI  /  PVP 19.3"
     title.TextSize = width<285 and 15 or 20
     subtitle.Text = isStyle and "СТИЛЬ  /  ДОСКА И НЕБО" or "KORBLOX  •  X-RAY  •  QUICK SPAWN"
     subtitle.TextSize = width<285 and 9 or 11
@@ -1693,7 +1693,7 @@ local function introText(name, content, position, size, font, textSize, color)
     return label
 end
 
-local eyebrow = introText("Eyebrow", "MEI MAI  /  PVP 19.2", UDim2.fromScale(0.08, 0.055),
+local eyebrow = introText("Eyebrow", "MEI MAI  /  PVP 19.3", UDim2.fromScale(0.08, 0.055),
     UDim2.fromScale(0.84, 0.075), Enum.Font.GothamBold, 13, Color3.fromRGB(189, 189, 189))
 local introTitle = introText("Heading", "НА ЧЁМ ИГРАЕМ?", UDim2.fromScale(0.08, 0.14),
     UDim2.fromScale(0.84, 0.105), Enum.Font.GothamBold, 30, Color3.fromRGB(251, 251, 251))
@@ -2361,126 +2361,191 @@ local function buildStyles(packed)
         return true
     end
 
-    -- Camera-local weather. Only two invisible source volumes are ever active.
-    -- The engine advances particles in world space, independently of the UI.
+    -- Client-only weather over a fixed lattice in world coordinates.
+    -- The camera only limits visibility. A cell follows the same path even while off screen.
     local weather={mode="auto",names={auto="Авто",snow="Снежинки",galaxy="Звёзды",aurora="Кристаллы",off="Выкл."}}
     do
+        local density=.80
         local profiles={
-            snow={rate=44,fall=5.1,spin=52,size=.65,scatter=13,wind=1.05,light=.08,
-                tint=Color3.fromRGB(228,248,255)},
-            galaxy={rate=27,fall=6.9,spin=43,size=.80,scatter=6,wind=-.84,light=.26,
-                tint=Color3.fromRGB(201,106,255)},
-            aurora={rate=31,fall=4.8,spin=16,size=.69,scatter=10,wind=1.27,light=.22,
-                tint=Color3.fromRGB(108,235,255)}
+            snow={weight=1,fall=5.1,spin=52,size=.65,wind=1.05,tint=Color3.fromRGB(228,248,255)},
+            galaxy={weight=27/44,fall=6.9,spin=43,size=.80,wind=-.84,tint=Color3.fromRGB(201,106,255)},
+            aurora={weight=31/44,fall=4.8,spin=16,size=.69,wind=1.27,tint=Color3.fromRGB(108,235,255)}
         }
+        -- Each distance band has its own permanent, independently seeded grid.
+        -- Overlapping fades and separate budgets keep the far field visible at wide FOVs.
+        local bands={
+            {step=9,   near=2.8, far=30,   size=1,    alpha=.97, cap=24},
+            {step=26,  near=19,  far=80,   size=1.50, alpha=.91, cap=17},
+            {step=88,  near=52,  far=240,  size=3.45, alpha=.79, cap=13},
+            {step=265, near=155, far=700,  size=8.50, alpha=.66, cap=10},
+            {step=930, near=460, far=2250, size=22,   alpha=.53, cap=8}
+        }
+        local floor,sqrt,sin,abs=math.floor,math.sqrt,math.sin,math.abs
+        local bxor,rshift=bit32.bxor,bit32.rshift
+        local function mix(n)
+            n=n%4294967296
+            n=bxor(n,rshift(n,16))*17881%4294967296
+            n=bxor(n,rshift(n,15))*40503%4294967296
+            return bxor(n,rshift(n,16))
+        end
+        local function priority(a,b) return a.score>b.score end
         local current,volumeRoot,heartbeat
         local ticket=0
         local function remove()
             if heartbeat then heartbeat:Disconnect() heartbeat=nil end
-            if volumeRoot then
-                for _,obj in ipairs(volumeRoot:GetDescendants()) do
-                    if obj:IsA("ParticleEmitter") then obj.Enabled=false obj:Clear() end
-                end
-                volumeRoot:Destroy()
-                volumeRoot=nil
-            end
+            if volumeRoot then volumeRoot:Destroy() volumeRoot=nil end
             current=nil
         end
         local function start(id,texture)
             local cfg=profiles[id]
             local mobile=deviceMode=="PHONE" or (deviceMode~="PC" and UIS.TouchEnabled)
-            local scale=mobile and .72 or 1
-            local root=Instance.new("Folder")
+            local occupancy=density*cfg.weight
+            local custom=texture~=nil
+            local root=Instance.new("Part")
             volumeRoot=root
             root.Name="MeiMai_Weather"
-            local layers={}
-            local point=NumberSequenceKeypoint.new
-            local custom=texture~=nil
-            for layer=1,2 do
-                local far=layer==2
-                local region=Instance.new("Part")
-                region.Name=far and "Distant" or "Near"
-                region.Anchored=true
-                region.CanCollide=false
-                region.CanQuery=false
-                region.CanTouch=false
-                region.CastShadow=false
-                region.Transparency=1
-                region.Size=far and Vector3.new(83,38,83) or Vector3.new(49,25,49)
-                region.Parent=root
-                local emitter=Instance.new("ParticleEmitter")
-                emitter.Name=id
-                emitter.Enabled=false
-                if not texture or not pcall(putImage,emitter,"Texture","TextureContent",texture) then
-                    -- Keep tinted built-in sparks available if the client refuses custom images.
-                    custom=false
-                    emitter.Texture="rbxasset://textures/particles/sparkles_main.dds"
-                    emitter.Color=ColorSequence.new(cfg.tint)
-                else
-                    emitter.Color=ColorSequence.new(Color3.new(1,1,1),Color3.fromRGB(233,242,255))
+            root.Anchored=true
+            root.CanCollide=false
+            root.CanQuery=false
+            root.CanTouch=false
+            root.CastShadow=false
+            root.Transparency=1
+            root.Size=Vector3.new(.1,.1,.1)
+            root.CFrame=CFrame.new(0,0,0)
+            local slots,limits={},{}
+            for i,b in ipairs(bands) do
+                local limit=floor(b.cap*occupancy*(mobile and 1 or 1.28)+.5)
+                limits[i]=limit
+                for _=1,limit do
+                    local point=Instance.new("Attachment")
+                    point.Name="WeatherPoint"
+                    point.Parent=root
+                    local view=Instance.new("BillboardGui")
+                    view.Name=id
+                    view.Adornee=point
+                    view.Enabled=false
+                    view.AlwaysOnTop=false
+                    view.LightInfluence=0
+                    view.ClipsDescendants=false
+                    view.MaxDistance=b.far+10
+                    view.Active=false
+                    view.Parent=point
+                    local sprite=Instance.new("ImageLabel")
+                    sprite.Name="Sprite"
+                    sprite.Active=false
+                    sprite.BackgroundTransparency=1
+                    sprite.Size=UDim2.fromScale(1,1)
+                    if not custom or not pcall(putImage,sprite,"Image","ImageContent",texture) then
+                        custom=false
+                        sprite.Image="rbxasset://textures/particles/sparkles_main.dds"
+                        sprite.ImageColor3=cfg.tint
+                    end
+                    sprite.Parent=view
+                    slots[#slots+1]={point=point,view=view,sprite=sprite}
                 end
-                emitter.Shape=Enum.ParticleEmitterShape.Box
-                emitter.ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume
-                emitter.EmissionDirection=Enum.NormalId.Bottom
-                emitter.LockedToPart=false
-                emitter.VelocityInheritance=0
-                emitter.LightInfluence=0
-                emitter.LightEmission=cfg.light
-                emitter.ZOffset=far and -2.5 or -1.5
-                emitter.Rate=math.floor(cfg.rate*scale*(far and .56 or 1)+.5)
-                emitter.Lifetime=NumberRange.new(far and 4 or 3.2,far and 5.2 or 4.5)
-                local velocity=cfg.fall*(far and 1.33 or 1)
-                emitter.Speed=NumberRange.new(velocity*.8,velocity*1.14)
-                emitter.Acceleration=Vector3.new(cfg.wind*(far and -.45 or 1),id=="galaxy" and -.58 or -.16,0)
-                emitter.SpreadAngle=Vector2.new(cfg.scatter,cfg.scatter)
-                emitter.Rotation=id=="aurora" and NumberRange.new(-16,16) or NumberRange.new(0,360)
-                emitter.RotSpeed=NumberRange.new(-cfg.spin,cfg.spin)
-                local size=cfg.size*(far and .76 or 1)
-                emitter.Size=NumberSequence.new({
-                    point(0,size*.76,size*.16),point(.22,size,size*.24),
-                    point(.64,size*.94,size*.22),point(1,size*.38,size*.1)})
-                local alpha=far and .28 or .06
-                emitter.Transparency=NumberSequence.new({
-                    point(0,.68),point(.055,alpha),point(.35,alpha+.04),
-                    point(.48,alpha+(id=="galaxy" and .35 or .10)),
-                    point(.63,alpha),point(.8,alpha+.12),point(1,1)})
-                emitter.Parent=region
-                layers[layer]={region=region,emitter=emitter,burst=math.ceil(emitter.Rate*(far and 1.35 or 1.85)),
-                    ahead=far and 14 or 8,above=far and 22 or 9}
+            end
+            root.Parent=workspace
+
+            -- Only this projection uses camera coordinates. The grid never snaps to a player.
+            local candidates={}
+            local function collect(i,b,cf,tx,ty,t)
+                local p=cf.Position
+                local X,Y,Z=p.X,p.Y,p.Z
+                local step,outer,inner=b.step,b.far,b.near
+                local radius2=outer*outer
+                local fall=cfg.fall*(1+(i-1)*.52)
+                local count=0
+                for ix=floor((X-outer)/step),floor((X+outer)/step) do
+                    for iz=floor((Z-outer)/step),floor((Z+outer)/step) do
+                        local col=mix(ix*73856093+iz*19349663+i*132721789)
+                        -- Each falling column uses its own clock phase and speed.
+                        local drop=t*fall*(.81+.38*(col%1024)/1024)
+                        local phase=(floor(col/1024)%1024)/1024
+                        local base=(floor(col/1048576)%4096)/4096
+                        for iy=floor((Y-outer+drop)/step),floor((Y+outer+drop)/step) do
+                            local h=mix(col+iy*83492791)
+                            if h<4294967296*occupancy then
+                                local seed=mix(h+195251)
+                                local rx=(seed%1024)/1024
+                                local rz=(floor(seed/1024)%1024)/1024
+                                local ry=(floor(seed/1048576)%4096)/4096
+                                local wave=t*(.55+phase*.47)+ry*6.283185
+                                local x=(ix+.12+.76*rx)*step+sin(wave)*cfg.wind*step*.084
+                                local z=(iz+.08+.84*rz)*step+sin(wave*.81+base*6.28)*step*.047
+                                local y=(iy+.14+.72*ry)*step-drop
+                                local d2=(x-X)^2+(y-Y)^2+(z-Z)^2
+                                if d2<radius2 and d2>inner*inner then
+                                    local world=Vector3.new(x,y,z)
+                                    local eye=cf:PointToObjectSpace(world)
+                                    local depth=-eye.Z
+                                    local size=cfg.size*b.size*(.78+.44*base)
+                                    if depth>0 and abs(eye.X)<depth*tx+size and abs(eye.Y)<depth*ty+size then
+                                        local d=sqrt(d2)
+                                        local fade=math.min(1,(d-inner)/(.48*inner),(outer-d)/(.22*outer))
+                                        count=count+1
+                                        local v=candidates[count]
+                                        if not v then v={} candidates[count]=v end
+                                        v.score=fade*(.5+.5*rx)
+                                        v.world=world
+                                        v.size=size
+                                        v.alpha=fade*b.alpha*(1-(id=="galaxy" and .18 or .06)*(1+sin(wave*3)))
+                                        v.angle=id=="aurora" and 18*sin(wave) or (rz*360+t*(2*rx-1)*cfg.spin)%360
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+                return count
             end
             local elapsed=0
-            local last,previousCamera
-            local function place(dt)
-                elapsed=elapsed+dt
+            local interval=mobile and 1/30 or 1/45
+            local lastCamera
+            local function update(dt)
                 local camera=workspace.CurrentCamera
-                if camera==previousCamera and elapsed<.05 then return end
-                elapsed=0
-                if not camera then
-                    if previousCamera then
-                        for _,l in ipairs(layers) do l.emitter.Enabled=false l.emitter:Clear() end
-                    end
-                    previousCamera,last=nil,nil
+                elapsed=elapsed+dt
+                if camera==lastCamera and elapsed+1e-6<interval then return end
+                elapsed=math.max(0,math.min(interval,elapsed-interval))
+                lastCamera=camera
+                if not camera or camera.ViewportSize.Y<1 then
+                    for _,s in ipairs(slots) do s.view.Enabled=false end
                     return
                 end
+                local t=os.clock()
                 local cf=camera.CFrame
-                local p,dir=cf.Position,cf.LookVector
-                local jump=camera~=previousCamera or not last or
-                    (p.X-last.X)^2+(p.Y-last.Y)^2+(p.Z-last.Z)^2>36^2
-                for _,l in ipairs(layers) do
-                    l.region.CFrame=CFrame.new(p.X+dir.X*l.ahead,p.Y+l.above+dir.Y*l.ahead,p.Z+dir.Z*l.ahead)
-                end
-                if not root.Parent then root.Parent=workspace end
-                if jump then
-                    for _,l in ipairs(layers) do
-                        if last then l.emitter:Clear() end
-                        l.emitter.Enabled=true
-                        l.emitter:Emit(l.burst)
+                local ty=math.tan(math.rad(camera.FieldOfView)*.5)
+                local tx=ty*camera.ViewportSize.X/camera.ViewportSize.Y
+                local offset=0
+                for i,b in ipairs(bands) do
+                    local count=collect(i,b,cf,tx,ty,t)
+                    local limit=limits[i]
+                    if count>limit then
+                        for j=#candidates,count+1,-1 do candidates[j]=nil end
+                        table.sort(candidates,priority)
                     end
+                    for j=1,limit do
+                        local slot=slots[offset+j]
+                        if j<=count then
+                            local v=candidates[j]
+                            slot.point.Position=v.world
+                            if slot.size~=v.size then
+                                slot.size=v.size
+                                slot.view.Size=UDim2.fromScale(v.size,v.size)
+                            end
+                            local angle=floor(v.angle+.5)
+                            if slot.angle~=angle then slot.angle=angle slot.sprite.Rotation=angle end
+                            local a=floor(v.alpha*64+.5)
+                            if slot.a~=a then slot.a=a slot.sprite.ImageTransparency=1-a/64 end
+                            if not slot.view.Enabled then slot.view.Enabled=true end
+                        elseif slot.view.Enabled then
+                            slot.view.Enabled=false
+                        end
+                    end
+                    offset=offset+limit
                 end
-                previousCamera,last=camera,p
             end
-            place(1)
-            heartbeat=RunService.Heartbeat:Connect(place)
+            update(interval)
+            heartbeat=RunService.Heartbeat:Connect(update)
             current=id
             if not custom then errors.fx="Частицы упрощены. Не удалось загрузить их форму." end
         end

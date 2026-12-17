@@ -1,5 +1,5 @@
--- MEI MAI / PVP 19.0   •   PHONE + PC
--- STYLE: independent local sky & pallet skins. Galaxy / Snow / Aurora / Original.
+-- MEI MAI / PVP 19.1   •   PHONE + PC
+-- STYLE: independent local sky & pallet skins. Matte black, white neon and 50/50 are board-only.
 -- The sky starts unchanged. Own pallet boards start with the original galaxy image.
 -- Original quick spawn, controls, icon and camera settings are retained.
 -- Artwork is embedded at the end of this file.
@@ -415,7 +415,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -30, 0, 40)
 title.Position = UDim2.fromOffset(15, 8)
 title.BackgroundTransparency = 1
-title.Text = "MEI MAI  /  PVP 19.0"
+title.Text = "MEI MAI  /  PVP 19.1"
 title.TextColor3 = Color3.fromRGB(247, 247, 247)
 title.Font = Enum.Font.GothamBold
 title.TextSize = 20
@@ -1129,7 +1129,7 @@ relayoutControls = function()
     local count = 0
     local showFov = tab == "ALL" or tab == "VIEW"
     local isStyle = tab == "STYLE"
-    title.Text = width<260 and "MEI MAI  /  19" or "MEI MAI  /  PVP 19.0"
+    title.Text = width<260 and "MEI MAI  /  19.1" or "MEI MAI  /  PVP 19.1"
     title.TextSize = width<285 and 15 or 20
     subtitle.Text = isStyle and "СТИЛЬ  /  ДОСКА И НЕБО" or "KORBLOX  •  X-RAY  •  QUICK SPAWN"
     subtitle.TextSize = width<285 and 9 or 11
@@ -1691,7 +1691,7 @@ local function introText(name, content, position, size, font, textSize, color)
     return label
 end
 
-local eyebrow = introText("Eyebrow", "MEI MAI  /  PVP 19.0", UDim2.fromScale(0.08, 0.055),
+local eyebrow = introText("Eyebrow", "MEI MAI  /  PVP 19.1", UDim2.fromScale(0.08, 0.055),
     UDim2.fromScale(0.84, 0.075), Enum.Font.GothamBold, 13, Color3.fromRGB(189, 189, 189))
 local introTitle = introText("Heading", "НА ЧЁМ ИГРАЕМ?", UDim2.fromScale(0.08, 0.14),
     UDim2.fromScale(0.84, 0.105), Enum.Font.GothamBold, 30, Color3.fromRGB(251, 251, 251))
@@ -2246,8 +2246,12 @@ local function buildStyles(packed)
     local function putImage(node,uriProp,contentProp,asset)
         if asset.uri then node[uriProp]=asset.uri else node[contentProp]=asset.content end
     end
-    local labels={galaxy="Космос",snow="Снег",aurora="Сияние",original="Как в игре"}
+    local mono={black=true,white=true,split=true}
+    local labels={galaxy="Космос",snow="Снег",aurora="Сияние",original="Как в игре",
+        black="Чёрная матовая",white="Белый неон",split="50 / 50"}
     local colors={
+        black={Color3.fromRGB(9,9,10),Color3.fromRGB(22,22,23),Color3.fromRGB(6,6,6)},
+        white={Color3.fromRGB(224,225,230),Color3.new(1,1,1),Color3.fromRGB(249,249,250)},
         galaxy={Color3.fromRGB(29,17,59),Color3.fromRGB(189,93,247),Color3.fromRGB(43,18,82)},
         snow={Color3.fromRGB(68,163,232),Color3.fromRGB(240,253,255),Color3.fromRGB(128,194,249)},
         aurora={Color3.fromRGB(30,40,91),Color3.fromRGB(89,239,222),Color3.fromRGB(87,58,161)},
@@ -2330,16 +2334,19 @@ local function buildStyles(packed)
     local owned,boardArt
     local tracked,painted,custom={}, {}, setmetatable({},{__mode="k"})
     local folderEvents={}
+    local stopFollowing
     local function isOurs(part)
-        if not owned or owned.Parent~=workspace or owned.Name~=folderName or not part:IsDescendantOf(owned) then return false end
+        if not owned or owned.Parent~=workspace or owned.Name~=folderName or not part:IsDescendantOf(owned) then return end
         local model=part
         while model.Parent and model.Parent~=owned do model=model.Parent end
-        return model.Parent==owned and model.Name:lower():find("pallet",1,true)~=nil
+        if model.Parent==owned and model.Name:lower():find("pallet",1,true) then return model end
     end
     local function resetPart(part)
         local r=painted[part]
         if not r then return end
         painted[part]=nil
+        stopFollowing(part)
+        if r.masked then pcall(function() part.LocalTransparencyModifier=r.localAlpha end) end
         for _,obj in ipairs(r.added) do obj:Destroy() end
         for obj,v in pairs(r.hidden) do
             pcall(function()
@@ -2352,15 +2359,18 @@ local function buildStyles(packed)
         end
         if r.target then
             pcall(function() r.target[r.prop]=r.texture end)
+            if r.tint then pcall(function() r.target.VertexColor=r.tint end) end
         end
         pcall(function()
             part.Color=r.color
             part.Material=r.material
+            if r.variant then part.MaterialVariant=r.variant end
             part.Reflectance=r.reflectance
         end)
     end
     local function shape(part)
-        if part.Transparency>=.95 or part.LocalTransparencyModifier>=.95 then return end
+        if part.Transparency>=.95 or (part.LocalTransparencyModifier>=.95
+            and not (painted[part] and painted[part].masked)) then return end
         if part:IsA("MeshPart") then return "mesh",part,"TextureID" end
         local mesh=part:FindFirstChildOfClass("SpecialMesh")
         if mesh and mesh.MeshType==Enum.MeshType.FileMesh then return "mesh",mesh,"TextureId" end
@@ -2371,27 +2381,285 @@ local function buildStyles(packed)
             if dims[2]<=dims[3]*.45 then return "slat" end
         end
     end
-    local function paint(part)
+    -- Only the surfaces change. All original bodies, contacts and joints stay in place.
+    local function finish(obj,white)
+        obj.Reflectance=0
+        obj.Material=white and Enum.Material.Neon or Enum.Material.SmoothPlastic
+        obj.Color=white and Color3.new(1,1,1) or Color3.fromRGB(6,6,7)
+        if obj.MaterialVariant~="" then obj.MaterialVariant="" end
+    end
+    local keys={"X","Y","Z"}
+    local unit={X=Vector3.new(1,0,0),Y=Vector3.new(0,1,0),Z=Vector3.new(0,0,1)}
+    local function dominant(v)
+        local axis="X"
+        for _,k in ipairs(keys) do if math.abs(v[k])>math.abs(v[axis]) then axis=k end end
+        return axis
+    end
+    local function vector(v) return Vector3.new(v.X,v.Y,v.Z) end
+    local function withAxis(v,k,x)
+        local a={X=v.X,Y=v.Y,Z=v.Z}
+        a[k]=x
+        return vector(a)
+    end
+    local zero=Vector3.new(0,0,0)
+    -- Use one plane for the entire model, including cross rails facing the other way.
+    local function splitPlan(model)
+        local list=model:IsA("BasePart") and {model} or {}
+        for _,part in ipairs(model:GetDescendants()) do
+            if part:IsA("BasePart") and tracked[part] then table.insert(list,part) end
+        end
+        local ref,span=nil,0
+        local plan={}
+        for _,part in ipairs(list) do
+            if tracked[part] and shape(part) then
+                local size=part.Size
+                local len=math.max(size.X,size.Y,size.Z)
+                plan[part]={size=size}
+                if len>span then ref,span=part,len end
+            end
+        end
+        if not ref then return plan end
+        local axis=dominant(ref.Size)
+        local normal=ref.CFrame:VectorToWorldSpace(unit[axis])
+        local lo,hi=math.huge,-math.huge
+        for part,item in pairs(plan) do
+            local d=part.CFrame:VectorToObjectSpace(normal)
+            local k=dominant(d)
+            local p=ref.CFrame:PointToObjectSpace(part.CFrame.Position)[axis]
+            local s=item.size
+            local h=(math.abs(d.X)*s.X+math.abs(d.Y)*s.Y+math.abs(d.Z)*s.Z)/2
+            item.axis,item.sign,item.center=k,d[k]<0 and -1 or 1,p
+            lo,hi=math.min(lo,p-h),math.max(hi,p+h)
+        end
+        for _,item in pairs(plan) do
+            item.cut=((lo+hi)*.5-item.center)*item.sign
+        end
+        return plan
+    end
+
+    -- Visual twins follow their source with a single shared render connection.
+    local follows,container,followStep={}
+    stopFollowing=function(part)
+        follows[part]=nil
+        if not next(follows) then
+            if followStep then followStep:Disconnect() followStep=nil end
+            if container then container:Destroy() container=nil end
+        end
+    end
+    local function follow(part,r,pieces)
+        if not container then
+            container=Instance.new("Folder")
+            container.Name="MeiMai_BoardFinish"
+            container.Parent=workspace
+        end
+        for _,piece in ipairs(pieces) do
+            local obj=piece.obj
+            table.insert(r.added,obj)
+            obj.Name=piece.white and "Neon" or "Matte"
+            obj.Anchored=true
+            obj.CanCollide=false
+            obj.CanTouch=false
+            obj.CanQuery=false
+            obj.CastShadow=false
+            obj.Massless=true
+            obj.LocalTransparencyModifier=r.localAlpha
+            obj.Transparency=part.Transparency
+            if obj:IsA("MeshPart") then obj.TextureID="" end
+            if obj:IsA("PartOperation") then obj.UsePartColor=true end
+            finish(obj,piece.white)
+            obj.CFrame=part.CFrame*piece.offset
+            obj.Parent=container
+        end
+        pieces.pose=part.CFrame
+        follows[part]=pieces
+        r.masked=true
+        part.LocalTransparencyModifier=1
+        if not followStep then
+            followStep=RunService.RenderStepped:Connect(function()
+                for source,items in pairs(follows) do
+                    local cf=source.CFrame
+                    -- Resting pallets need no geometry or property writes.
+                    if cf~=items.pose then
+                        items.pose=cf
+                        for _,p in ipairs(items) do p.obj.CFrame=cf*p.offset end
+                    end
+                end
+            end)
+        end
+    end
+    local function dispose(items)
+        for _,p in ipairs(items) do p.obj:Destroy() end
+    end
+    -- Planks are split at the same local coordinate even when their lengths differ.
+    -- On clients without mesh cutting, reconstruct an open pallet, never a solid slab.
+    local function plankPieces(item,broad)
+        local pieces={}
+        local axis,cut,s=item.axis,item.cut,item.size
+        local function strip(center,size)
+            local left,right=center[axis]-size[axis]*.5,center[axis]+size[axis]*.5
+            local function segment(a,b,side)
+                if b-a<.001 then return end
+                local obj=Instance.new("Part")
+                obj.Size=withAxis(size,axis,b-a)
+                local cf=CFrame.new(withAxis(center,axis,(a+b)*.5))
+                table.insert(pieces,{obj=obj,offset=cf,white=side*item.sign>0})
+            end
+            segment(left,math.min(cut,right),-1)
+            segment(math.max(cut,left),right,1)
+        end
+        if not broad then strip(zero,s) return pieces end
+        local order={"X","Y","Z"}
+        table.sort(order,function(a,b) return s[a]<s[b] end)
+        local h,w,l=order[1],order[2],order[3]
+        local function dims(x,y,z) return vector({[l]=s[l]*x,[w]=s[w]*y,[h]=s[h]*z}) end
+        for i=0,5 do strip(dims(0,(i-2.5)*.177,.40),dims(1,.115,.20)) end
+        for i=-1,1 do
+            strip(dims(i*.425,0,0),dims(.08,1,.60))
+            strip(dims(0,i*.43,-.40),dims(1,.14,.20))
+        end
+        return pieces
+    end
+
+    -- Build both halves on an unparented, childless copy. Reuse up to four geometries.
+    local templates,building={},{}
+    local function dropTemplates()
+        for key,pieces in pairs(templates) do
+            if pieces then dispose(pieces) end
+            templates[key]=nil
+        end
+    end
+    local function cutMesh(part,item,valid)
+        local axis,cut,s=item.axis,item.cut,item.size
+        local id=part.MeshId
+        if not id or id=="" then return end
+        local key=id.."|"..tostring(s).."|"..axis.."|"..tostring(math.floor(cut*1000+.5))
+        while building[key] and valid() do task.wait() end
+        if not valid() then return end
+        if templates[key]==nil then
+            building[key]=true
+            local pieces,copy,box={}
+            local ok=pcall(function()
+                local geometry=game:GetService("GeometryService")
+                copy=part:Clone()
+                copy:ClearAllChildren()
+                copy.Anchored=true
+                copy.CFrame=CFrame.new()
+                copy.LocalTransparencyModifier=0
+                box=Instance.new("Part")
+                box.Anchored=true
+                for _,side in ipairs({-1,1}) do
+                    if not valid() then error("cancelled") end
+                    local extent=s[axis]/2+.2
+                    local outer=side*extent
+                    box.Size=withAxis(Vector3.new(s.X+.4,s.Y+.4,s.Z+.4),axis,math.abs(outer-cut))
+                    box.CFrame=CFrame.new(withAxis(zero,axis,(outer+cut)*.5))
+                    local halves=geometry:IntersectAsync(copy,{box},{SplitApart=false})
+                    assert(#halves>0)
+                    for _,obj in ipairs(halves) do
+                        table.insert(pieces,{obj=obj,offset=obj.CFrame,side=side})
+                    end
+                end
+            end)
+            if copy then copy:Destroy() end
+            if box then box:Destroy() end
+            building[key]=nil
+            if not valid() then dispose(pieces) return end
+            local n=0
+            for _ in pairs(templates) do n=n+1 end
+            if n>=4 then dropTemplates() end
+            if not ok then dispose(pieces) end
+            templates[key]=ok and pieces or false
+        end
+        if not templates[key] then return end
+        local result={}
+        for _,p in ipairs(templates[key]) do
+            table.insert(result,{obj=p.obj:Clone(),offset=p.offset,white=p.side*item.sign>0})
+        end
+        return result
+    end
+    local function applySplit(part,r,item)
+        local half=item.size[item.axis]*.5
+        if math.abs(item.cut)>=half-.001 then
+            finish(part,item.cut*item.sign<0)
+            return
+        end
+        local function valid()
+            return painted[part]==r and not stopped() and active.board=="split" and isOurs(part)
+        end
+        local function install(pieces)
+            if not valid() then dispose(pieces) return end
+            local ok=pcall(follow,part,r,pieces)
+            if not ok then
+                dispose(pieces)
+                resetPart(part)
+                errors.board="Не удалось разделить доску"
+                paintUI()
+            end
+        end
+        if r.kind=="slat" then
+            install(plankPieces(item,false))
+        else
+            local s=item.size
+            local dims={s.X,s.Y,s.Z}
+            table.sort(dims)
+            local broad=dims[2]>.45*dims[3] and dims[1]<.65*dims[2]
+            task.defer(function()
+                if not valid() then return end
+                local ok,pieces=pcall(function()
+                    if part:IsA("MeshPart") then return cutMesh(part,item,valid) end
+                end)
+                if not valid() then
+                    if ok and pieces then dispose(pieces) end
+                    return
+                end
+                install((ok and pieces) or plankPieces(item,broad))
+            end)
+        end
+    end
+
+    local function paint(part,plans)
         if stopped() or not isOurs(part) or active.board=="original" then resetPart(part) return end
         local kind,target,uriProp=shape(part)
         if not kind then resetPart(part) return end
         local r=painted[part]
-        if r and (r.kind~=kind or r.target~=target or r.art~=boardArt or r.id~=active.board) then
+        local item
+        if active.board=="split" then
+            local model=isOurs(part)
+            plans[model]=plans[model] or splitPlan(model)
+            item=plans[model][part]
+            if not item then resetPart(part) return end
+        end
+        if r and (r.kind~=kind or r.target~=target or r.art~=boardArt or r.id~=active.board
+            or (item and (not r.item or r.item.axis~=item.axis or r.item.sign~=item.sign or r.item.size~=item.size
+                or math.abs(r.item.cut-item.cut)>.001))) then
             resetPart(part)
             r=nil
         end
         if not r then
             r={kind=kind,target=target,art=boardArt,id=active.board,material=part.Material,color=part.Color,
+                variant=part.MaterialVariant,localAlpha=part.LocalTransparencyModifier,item=item,
                 reflectance=part.Reflectance,added={},hidden={}}
             if target then
+                -- Prefer a nonempty URI. Keep Content for texture objects with no URI.
+                local uri=target[uriProp]
                 local ok,tex=pcall(function() return target.TextureContent end)
-                if ok and tex~=nil then r.prop,r.texture="TextureContent",tex
-                else r.prop,r.texture=uriProp,target[uriProp] end
+                if ok and tex~=nil and (not uri or uri=="") then r.prop,r.texture="TextureContent",tex
+                else r.prop,r.texture=uriProp,uri end
             end
             painted[part]=r
             part.Material=Enum.Material.SmoothPlastic
             part.Reflectance=0
-            if boardArt and target then
+            if mono[r.id] then
+                if target then
+                    target[uriProp]=""
+                    if target~=part then
+                        r.tint=target.VertexColor
+                        target.VertexColor=Vector3.new(1,1,1)
+                    end
+                end
+                finish(part,r.id=="white")
+                if item then applySplit(part,r,item) end
+            elseif boardArt and target then
                 putImage(target,uriProp,"TextureContent",boardArt)
             elseif boardArt then
                 for _,face in ipairs(Enum.NormalId:GetEnumItems()) do
@@ -2404,13 +2672,17 @@ local function buildStyles(packed)
                     decal.Parent=part
                 end
             end
-            if boardArt then part.Color=Color3.new(1,1,1)
-            elseif active.board=="snow" then part.Color=Color3.fromRGB(173,222,255)
-            elseif active.board=="aurora" then part.Color=Color3.fromRGB(63,196,185)
-            else part.Color=Color3.fromRGB(90,45,130) end
+            if not mono[r.id] then
+                if boardArt then part.Color=Color3.new(1,1,1)
+                elseif active.board=="snow" then part.Color=Color3.fromRGB(173,222,255)
+                elseif active.board=="aurora" then part.Color=Color3.fromRGB(63,196,185)
+                else part.Color=Color3.fromRGB(90,45,130) end
+            end
+        elseif r.masked then
+            for _,obj in ipairs(r.added) do obj.Transparency=part.Transparency end
         end
         -- SurfaceAppearance can arrive after the mesh. Keep the actual instance.
-        if boardArt then
+        if boardArt or mono[r.id] then
             for _,child in ipairs(part:GetChildren()) do
                 if not custom[child] and r.hidden[child]==nil then
                     if child:IsA("SurfaceAppearance") then
@@ -2424,12 +2696,20 @@ local function buildStyles(packed)
             end
         end
     end
+    local queue
+    local function refreshGroup(model)
+        if not model or not owned or active.board~="split" then return end
+        for obj,t in pairs(tracked) do
+            if t.model==model then queue(obj) end
+        end
+    end
     local function untrack(part)
         local r=tracked[part]
         tracked[part]=nil
         if r then
             r.visibility:Disconnect()
             r.size:Disconnect()
+            refreshGroup(r.model)
         end
         resetPart(part)
     end
@@ -2437,6 +2717,7 @@ local function buildStyles(packed)
     local pending={}
     local scheduled=false
     local function drain()
+        local plans={}
         while not stopped() do
             local part=next(pending)
             if not part then break end
@@ -2445,7 +2726,7 @@ local function buildStyles(packed)
                 pending[part]=nil
                 if tracked[part] then
                     if not isOurs(part) then untrack(part)
-                    elseif not pcall(paint,part) then
+                    elseif not pcall(paint,part,plans) then
                         resetPart(part)
                         errors.board="Часть доски не поддерживает текстуру"
                         paintUI()
@@ -2453,26 +2734,37 @@ local function buildStyles(packed)
                 end
                 part=next(pending)
             until not part or os.clock()>deadline
-            if part then task.wait() end
+            if part then task.wait() table.clear(plans) end
         end
         scheduled=false
     end
-    local function queue(part)
+    queue=function(part)
         pending[part]=true
         if not scheduled then scheduled=true task.defer(drain) end
     end
     local function found(obj)
         if stopped() or custom[obj] then return end
         if obj:IsA("BasePart") then
-            if not isOurs(obj) then return end
+            local model=isOurs(obj)
+            if not model then return end
             if not tracked[obj] then
-                local function changed() if tracked[obj] then queue(obj) end end
-                tracked[obj]={visibility=obj:GetPropertyChangedSignal("Transparency"):Connect(changed),
+                local function changed()
+                    if tracked[obj] then queue(obj) refreshGroup(tracked[obj].model) end
+                end
+                tracked[obj]={model=model,visibility=obj:GetPropertyChangedSignal("Transparency"):Connect(changed),
                     size=obj:GetPropertyChangedSignal("Size"):Connect(changed)}
+            elseif tracked[obj].model~=model then
+                local prev=tracked[obj].model
+                tracked[obj].model=model
+                refreshGroup(prev)
             end
             queue(obj)
+            refreshGroup(model)
         elseif obj:IsA("SpecialMesh") or obj:IsA("Texture") or obj:IsA("Decal") or obj:IsA("SurfaceAppearance") then
-            if tracked[obj.Parent] then queue(obj.Parent) end
+            if tracked[obj.Parent] then
+                queue(obj.Parent)
+                if obj:IsA("SpecialMesh") then refreshGroup(tracked[obj.Parent].model) end
+            end
         end
     end
     local function detach()
@@ -2493,7 +2785,10 @@ local function buildStyles(packed)
                 task.defer(function()
                     if tracked[obj] and not isOurs(obj) then untrack(obj) end
                 end)
-            elseif obj:IsA("SpecialMesh") and tracked[obj.Parent] then queue(obj.Parent) end
+            elseif obj:IsA("SpecialMesh") and tracked[obj.Parent] then
+                queue(obj.Parent)
+                refreshGroup(tracked[obj.Parent].model)
+            end
         end)
         folderEvents[3]=folder:GetPropertyChangedSignal("Name"):Connect(function()
             if folder.Name~=folderName and owned==folder then detach() end
@@ -2514,11 +2809,11 @@ local function buildStyles(packed)
     attach(workspace:FindFirstChild(folderName))
     local function applyBoard(id,stamp)
         local file
-        if id~="original" then file=getArt(id.."_board") end
+        if id~="original" and not mono[id] then file=getArt(id.."_board") end
         if stopped() or stamp~=revision.board then return end
         boardArt=file
         active.board=id
-        if id~="original" and not file then errors.board="Текстура недоступна. Применён матовый цвет." end
+        if id~="original" and not file and not mono[id] then errors.board="Текстура недоступна. Применён матовый цвет." end
         for part in pairs(tracked) do queue(part) end
     end
 
@@ -2541,6 +2836,7 @@ local function buildStyles(packed)
         return label
     end
     local function choose(kind,key)
+        if kind=="sky" and mono[key] then return end
         revision[kind]=revision[kind]+1
         local stamp=revision[kind]
         chosen[kind]=key
@@ -2560,7 +2856,7 @@ local function buildStyles(packed)
             end
             if not stopped() then paintUI() end
         end
-        if key=="original" then run() else task.defer(run) end
+        if key=="original" or mono[key] then run() else task.defer(run) end
     end
     for _,kind in ipairs({"board","sky"}) do
         local row={items={}}
@@ -2572,7 +2868,9 @@ local function buildStyles(packed)
         row.state.TextColor3=Color3.fromRGB(200,200,200)
         row.state.TextXAlignment=Enum.TextXAlignment.Right
         row.state.Size=UDim2.new(0.54,-8,0,24)
-        for i,key in ipairs({"galaxy","snow","aurora","original"}) do
+        local options=kind=="board" and {"galaxy","snow","aurora","original","black","white","split"}
+            or {"galaxy","snow","aurora","original"}
+        for i,key in ipairs(options) do
             local b=newButton(page,"",0,82)
             b.Name=kind.."_"..key
             b.AutoButtonColor=false
@@ -2585,13 +2883,19 @@ local function buildStyles(packed)
             tile.Parent=b
             corner(tile,7)
             local gradient=Instance.new("UIGradient")
-            local stops=colors[key]
-            gradient.Color=ColorSequence.new({
-                ColorSequenceKeypoint.new(0,stops[1]),ColorSequenceKeypoint.new(.58,stops[2]),
-                ColorSequenceKeypoint.new(1,stops[3])})
-            gradient.Rotation=kind=="board" and 36 or 90
+            if key=="split" then
+                gradient.Color=ColorSequence.new({
+                    ColorSequenceKeypoint.new(0,colors.black[2]),ColorSequenceKeypoint.new(.499,colors.black[1]),
+                    ColorSequenceKeypoint.new(.501,colors.white[2]),ColorSequenceKeypoint.new(1,colors.white[3])})
+            else
+                local stops=colors[key]
+                gradient.Color=ColorSequence.new({
+                    ColorSequenceKeypoint.new(0,stops[1]),ColorSequenceKeypoint.new(.58,stops[2]),
+                    ColorSequenceKeypoint.new(1,stops[3])})
+                gradient.Rotation=kind=="board" and 36 or 90
+            end
             gradient.Parent=tile
-            if key~="original" then
+            if key~="original" and not mono[key] then
                 local image=Instance.new("ImageLabel")
                 image.Size=UDim2.fromScale(1,1)
                 image.ScaleType=Enum.ScaleType.Crop
@@ -2599,6 +2903,8 @@ local function buildStyles(packed)
                 image.Parent=tile
                 corner(image,7)
                 previews[key..(kind=="board" and "_board" or "_Ft")]=image
+            end
+            if key~="original" then
                 if kind=="board" then
                     for gap=1,3 do
                         local line=Instance.new("Frame")
@@ -2629,10 +2935,13 @@ local function buildStyles(packed)
     note.TextWrapped=true
     note.Font=Enum.Font.Gotham
     note.TextColor3=Color3.fromRGB(204,204,204)
-    connect(matchBtn.Activated,function() choose("sky",chosen.board) end)
+    connect(matchBtn.Activated,function()
+        if mono[chosen.board] then choose("board","original") else choose("sky",chosen.board) end
+    end)
     connect(resetBtn.Activated,function() choose("board","original") choose("sky","original") end)
     paintUI=function()
         if stopped() then return end
+        matchBtn.Text=mono[chosen.board] and "Сбросить доску" or "Небо как у доски"
         for kind,row in pairs(rows) do
             local id=chosen[kind]
             local pendingLoad=active[kind]~=id
@@ -2679,12 +2988,20 @@ local function buildStyles(packed)
             row.state.Position=UDim2.new(.46,-4,0,y)
             if key=="sky" then style.skyOffset=y end
             y=y+30
+            local col=0
             for i,item in ipairs(row.items) do
-                item.button.Size=UDim2.new(1/cols,-12,0,h)
-                item.button.Position=UDim2.new(((i-1)%cols)/cols,6,0,y+math.floor((i-1)/cols)*(h+10))
-                item.caption.TextSize=width<225 and 11 or 13
+                local perRow=mono[item.key] and (width>=385 and 3 or 2) or cols
+                local span=(i==#row.items) and (perRow-col) or 1
+                item.button.Size=UDim2.new(span/perRow,-12,0,h)
+                item.button.Position=UDim2.new(col/perRow,6,0,y)
+                local cellWidth=(width-10)*span/perRow-12
+                item.caption.TextSize=cellWidth<99 and 11 or 13
+                item.caption.Text=(item.key=="black" and cellWidth<124) and "Чёрная" or labels[item.key]
+                col=col+span
+                if col>=perRow then col=0 y=y+h+10 end
             end
-            y=y+math.ceil(4/cols)*(h+10)+7
+            row.state.TextSize=width<260 and 10 or 12
+            y=y+7
         end
         local split=width>=300
         for i,b in ipairs({matchBtn,resetBtn}) do
@@ -2705,6 +3022,7 @@ local function buildStyles(packed)
         if closed then return end
         closed=true
         detach()
+        dropTemplates()
         restoreSky()
         for _,file in pairs(cache) do release(file) end
         table.clear(cache)
